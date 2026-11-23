@@ -275,7 +275,7 @@ func update_lobby(overlay_open: bool) -> void:
 	if is_host and GameManager.debug_cpu_runner and not debug_available:
 		GameManager.set_debug_cpu_runner(false)
 	debug_cpu_runner_button.visible = debug_available and not team_mode
-	# モード切替はホストだけ。EOSロビー経由(レーティング戦)は旧モード固定なので出さない
+	# モード切替はホストだけ。EOSロビー経由はモードが部屋の属性で固定(作成時に選ぶ)なので出さない
 	reverse_tag_row.visible = is_host and not is_eos_matched
 	reverse_tag_button.set_pressed_no_signal(team_mode)
 	reverse_tag_button.text = tr("Reverse Tag（4対4で攻守入れかえ）")

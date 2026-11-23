@@ -159,8 +159,10 @@ func _characters() -> Array[Node3D]:
 func set_enabled(on: bool) -> void:
 	if not multiplayer.is_server() or GameManager.state != GameManager.State.WAITING:
 		return
-	if NetworkManager.matched_via_eos_lobby:
-		return  # レーティング戦は旧モード固定（このモードはレート対象外）
+	# EOSロビー経由の部屋はモードがロビー属性で固定（通常=レーティング戦、Reverse Tag=レート対象外）。
+	# 一覧に出たモードと違うモードへは切り替えさせない
+	if NetworkManager.matched_via_eos_lobby and on != NetworkManager.eos_lobby_reverse_tag:
+		return
 	_set_enabled.rpc(on)
 
 

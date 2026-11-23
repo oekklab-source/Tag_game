@@ -1238,3 +1238,24 @@ msgstr "Lost on points"
 
 msgid "同点で引き分け"
 msgstr "Tied on points"
+
+msgid "モード:"
+msgstr "Mode:"
+
+msgid "さがす部屋のモード（おまかせマッチもこのモードで探します）"
+msgstr "Mode of rooms to find (Quick Match also uses this mode)"
+
+msgid "通常（レート戦）"
+msgstr "Classic (Ranked)"
+
+msgid "Reverse Tag（レート対象外）"
+msgstr "Reverse Tag (Unranked)"
+
+msgid "Reverse Tag の部屋に参加中..."
+msgstr "Joining a Reverse Tag room..."
+
+msgid "%sの部屋(Reverse Tag)"
+msgstr "%s's Room (Reverse Tag)"
+
+msgid "Reverse Tag で遊ぼう"
+msgstr "Let's play Reverse Tag"
