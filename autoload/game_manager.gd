@@ -63,7 +63,7 @@ enum EndReason { TIME_UP, TAGGED, RUNNER_LEFT, TEAM_WIPE, TEAM_SCORE, TEAM_DRAW 
 ## v14: Reverse Tag（4対4の攻守入れ替え）のため子ノード TeamMode とその RPC を追加し、
 ## EndReason に TEAM_* を足したため
 ##
-## ストア向けの製品版数は project.godot の application/config/version(現在0.1.0)。
+## ストア向けの製品版数は project.godot の application/config/version(現在0.1.1)。
 ## これとは別物であり、連動させない(RPCを変えていないのにストア更新のたびに
 ## PROTOCOL_VERSIONを上げる、といった事故を防ぐため)。
 const PROTOCOL_VERSION := 14

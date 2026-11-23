@@ -33,12 +33,18 @@ signal closed
 
 @onready var close_btn: Button = $Panel/VBox/BottomRow/CloseButton
 @onready var tabs: TabContainer = $Panel/VBox/TabContainer
+@onready var panel: PanelContainer = $Panel
+@onready var title_icon: TextureRect = $Panel/VBox/Title
 
 ## TierFilter の選択肢。0=自分の帯のみ, 1=自分の帯±1, 2=すべて
 const FILTER_LABELS := ["自分のレート帯のみ", "近いレート帯まで(±1)", "すべて表示"]
 ## ModeFilter / ModeOption の選択肢。添字1が Reverse Tag
 const MODE_LABELS := ["通常（レート戦）", "Reverse Tag（レート対象外）"]
 const MODE_REVERSE_TAG := 1
+## Reverse Tag を選んでいる間の画面の色とアイコン。プルダウンだけでは今のモードが分かりにくいので、
+## 画面全体の色で見分けられるようにする(KAN-100)。枠の色は一覧の [Reverse Tag] と同じ TEAM_COLORS[1]
+const REVERSE_TAG_BG := Color(0.2, 0.12, 0.07, 0.95)
+const REVERSE_TAG_ICON := preload("res://ui/logo/reverse_tag_mark.png")
 
 ## H-05: おまかせマッチの検索間隔・タイムアウト
 const QUICK_MATCH_RETRY_INTERVAL := 3.0
@@ -51,6 +57,13 @@ var _all_lobbies: Array = []
 ## 気づいて静かに終了できるようにする
 var _quick_match_active := false
 var _quick_match_token := 0
+
+## _apply_mode_look() が書き換える枠のスタイル(シーンの SubResource を直接いじらないよう複製を持つ)と、
+## 通常モードに戻すときの元の色・アイコン
+var _panel_style: StyleBoxFlat
+var _classic_border: Color
+var _classic_bg: Color
+var _classic_icon: Texture2D
 
 
 func _ready() -> void:
@@ -79,6 +92,12 @@ func _ready() -> void:
 		mode_option.add_item(tr(label))
 	mode_filter.item_selected.connect(func(_i): _on_mode_filter_changed())
 	mode_option.item_selected.connect(func(_i): _on_mode_option_changed())
+	_panel_style = (panel.get_theme_stylebox("panel") as StyleBoxFlat).duplicate()
+	panel.add_theme_stylebox_override("panel", _panel_style)
+	_classic_border = _panel_style.border_color
+	_classic_bg = _panel_style.bg_color
+	_classic_icon = title_icon.texture
+	tabs.tab_changed.connect(func(_t): _apply_mode_look())
 
 	EosManager.lobby_match_list.connect(_on_lobbies_received)
 	EosManager.lobby_created.connect(_on_lobby_created)
@@ -101,6 +120,7 @@ func open() -> void:
 	my_tier_label.text = tr("あなたのレート帯: %s") % tr(RankingManager.tier_name(ProfileManager.rating))
 	tier_lock_check.button_pressed = false
 	_sync_mode_option_to_filter()
+	_apply_mode_look()
 	if not OS.has_feature("web"):
 		_on_refresh_pressed()
 
@@ -127,6 +147,7 @@ func _sync_mode_option_to_filter() -> void:
 ## Reverse Tag はレートと無関係なので、レート帯での絞り込みを止める
 func _on_mode_filter_changed() -> void:
 	tier_filter.disabled = _searching_reverse_tag() or _quick_match_active
+	_apply_mode_look()
 	_render_lobbies()
 
 
@@ -136,6 +157,30 @@ func _on_mode_option_changed() -> void:
 	tier_lock_check.disabled = reverse
 	if reverse:
 		tier_lock_check.button_pressed = false
+	_apply_mode_look()
+
+
+## 今のタブで選んでいるモードが Reverse Tag か。「リンクで参加」はモードを持たないので常に通常
+func _showing_reverse_tag() -> bool:
+	match tabs.current_tab:
+		0:
+			return _searching_reverse_tag()
+		1:
+			return _creating_reverse_tag()
+	return false
+
+
+func _apply_mode_look() -> void:
+	var reverse := _showing_reverse_tag()
+	if reverse:
+		var accent: Color = GameManager.team.TEAM_COLORS[1]
+		_panel_style.border_color = Color(accent, 0.8)
+		_panel_style.bg_color = REVERSE_TAG_BG
+		title_icon.texture = REVERSE_TAG_ICON
+	else:
+		_panel_style.border_color = _classic_border
+		_panel_style.bg_color = _classic_bg
+		title_icon.texture = _classic_icon
 
 
 func _on_refresh_pressed() -> void:

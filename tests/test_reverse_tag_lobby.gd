@@ -88,21 +88,38 @@ func _test_dialog() -> void:
 	dialog._on_lobbies_received(_lobbies())
 	await get_tree().process_frame
 	_assert(_rows(dialog) == 2, "通常モードの一覧には通常の部屋だけが出る (%d)" % _rows(dialog))
+	var classic_border: Color = dialog._panel_style.border_color
+	var classic_icon: Texture2D = dialog.title_icon.texture
+	var orange: Color = GameManager.team.TEAM_COLORS[1]
 
 	dialog.mode_filter.select(RoomMatchDialog.MODE_REVERSE_TAG)
 	dialog._on_mode_filter_changed()
 	await get_tree().process_frame
 	_assert(_rows(dialog) == 3, "Reverse Tag モードの一覧には Reverse Tag の部屋だけが出る (%d)" % _rows(dialog))
 	_assert(dialog.tier_filter.disabled, "Reverse Tag ではレート帯の絞り込みを使えない")
+	_assert(dialog.panel.get_theme_stylebox("panel").border_color.is_equal_approx(Color(orange, 0.8)),
+		"Reverse Tag を選ぶと画面の枠がオレンジになる")
+	_assert(dialog.title_icon.texture == RoomMatchDialog.REVERSE_TAG_ICON,
+		"Reverse Tag を選ぶと上のアイコンが Reverse Tag のマークになる")
 
 	dialog._on_create_open_pressed()
 	_assert(dialog.mode_option.selected == RoomMatchDialog.MODE_REVERSE_TAG,
 		"さがしていたモードのまま「部屋をつくる」へ移る")
 	_assert(dialog.tier_lock_check.disabled and not dialog.tier_lock_check.button_pressed,
 		"Reverse Tag の部屋では「同じレート帯のみ」を選べない")
+	_assert(dialog._panel_style.border_color.is_equal_approx(Color(orange, 0.8)),
+		"「部屋をつくる」でも Reverse Tag の色のまま")
 	dialog.mode_option.select(0)
 	dialog._on_mode_option_changed()
 	_assert(not dialog.tier_lock_check.disabled, "通常の部屋に戻すと「同じレート帯のみ」を選べる")
+	_assert(dialog._panel_style.border_color.is_equal_approx(classic_border)
+		and dialog.title_icon.texture == classic_icon, "通常に戻すと元の色とアイコンに戻る")
+
+	dialog.mode_option.select(RoomMatchDialog.MODE_REVERSE_TAG)
+	dialog._on_mode_option_changed()
+	dialog.tabs.current_tab = 2
+	_assert(dialog._panel_style.border_color.is_equal_approx(classic_border),
+		"「リンクで参加」タブはモードを持たないので通常の色になる")
 	dialog.queue_free()
 	await get_tree().process_frame
 
