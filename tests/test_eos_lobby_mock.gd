@@ -84,7 +84,7 @@ func _test_request_lobby_list() -> void:
 	EosManager.lobby_match_list.connect(cb, CONNECT_ONE_SHOT)
 	EosManager.request_lobby_list()
 
-	_assert(captured_lobbies.size() == 3, "モックロビーが3件返る")
+	_assert(captured_lobbies.size() == 4, "モックロビーが4件返る")
 	for lobby in captured_lobbies:
 		_assert(typeof(lobby.get("id")) == TYPE_STRING, "各ロビーの id が String 型")
 

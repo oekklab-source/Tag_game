@@ -91,6 +91,12 @@ var auto_join_done := false
 ## 鬼のランダム化・レーティング適用可否を決める(接続方法はピアごとに違いうるため、
 ## 各ピアが自分のこの値だけを見て判断すると食い違いうる。PROTOCOL_VERSION 4の説明参照)
 var matched_via_eos_lobby := false
+## EOSロビー経由の部屋が Reverse Tag（レート対象外）か。部屋のモードはロビー属性 "mode" で
+## 部屋ごとに固定する（一覧に出たモードと遊ぶモードを食い違わせないため、ロビー内では切り替えない）。
+## room_match_dialog.gd が接続開始前に設定し、ホストは world.gd の起動時にこれを見てモードを入れる。
+## Autoloadに置くのは、ホスト引き継ぎで GameManager.reset() がモードを消した後も、新ホストが
+## 入れ直せるようにするため
+var eos_lobby_reverse_tag := false
 ## tools/serve.ps1（トンネル）の PID。同一セッションで再ホストしても二重起動しないための記録
 var _tunnel_pid := -1
 var _tunnel_poll_timer: Timer = null
@@ -495,6 +501,7 @@ func leave() -> void:
 	session_kind = SessionKind.SOLO
 	public_address = ""
 	matched_via_eos_lobby = false
+	eos_lobby_reverse_tag = false
 	# 部屋を抜けた・解散した時点で参加リンクは用済み。残すと公開トンネルが開いたままになる
 	_stop_tunnel()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()

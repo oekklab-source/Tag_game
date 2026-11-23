@@ -3,12 +3,15 @@ extends Control
 ## オンラインルームマッチダイアログ(EOS Lobbies)。
 ## ロビーの作成、検索（②レート帯フィルタ・おまかせマッチ）、参加
 ## および WebSocket 直結（従来のトンネル/LAN接続）をサポート。
+## 部屋のモードは「通常（レーティング戦）」と「Reverse Tag（レート対象外）」の2つ。
+## モードは作成時に選んでロビー属性 "mode" に載せ、部屋ごとに固定する(eos_manager.gd の create_lobby())。
 
 signal closed
 
 @onready var room_list_container: VBoxContainer = $Panel/VBox/TabContainer/LobbyList/Scroll/ListContainer
 @onready var refresh_btn: Button = $Panel/VBox/TabContainer/LobbyList/TopRow/RefreshButton
 @onready var tier_filter: OptionButton = $Panel/VBox/TabContainer/LobbyList/TopRow/TierFilter
+@onready var mode_filter: OptionButton = $Panel/VBox/TabContainer/LobbyList/TopRow/ModeFilter
 @onready var quick_match_btn: Button = $Panel/VBox/TabContainer/LobbyList/TopRow/QuickMatchButton
 @onready var quick_match_cancel_btn: Button = $Panel/VBox/TabContainer/LobbyList/TopRow/QuickMatchCancelButton
 @onready var create_open_btn: Button = $Panel/VBox/TabContainer/LobbyList/TopRow/CreateOpenButton
@@ -18,6 +21,7 @@ signal closed
 # ルーム作成タブ
 @onready var room_name_edit: LineEdit = $Panel/VBox/TabContainer/CreateRoom/NameRow/RoomNameEdit
 @onready var max_members_spin: SpinBox = $Panel/VBox/TabContainer/CreateRoom/MaxRow/MaxMembersSpin
+@onready var mode_option: OptionButton = $Panel/VBox/TabContainer/CreateRoom/ModeRow/ModeOption
 @onready var my_tier_label: Label = $Panel/VBox/TabContainer/CreateRoom/TierRow/MyTierLabel
 @onready var tier_lock_check: CheckBox = $Panel/VBox/TabContainer/CreateRoom/TierRow/TierLockCheck
 @onready var do_create_btn: Button = $Panel/VBox/TabContainer/CreateRoom/CreateButton
@@ -32,6 +36,9 @@ signal closed
 
 ## TierFilter の選択肢。0=自分の帯のみ, 1=自分の帯±1, 2=すべて
 const FILTER_LABELS := ["自分のレート帯のみ", "近いレート帯まで(±1)", "すべて表示"]
+## ModeFilter / ModeOption の選択肢。添字1が Reverse Tag
+const MODE_LABELS := ["通常（レート戦）", "Reverse Tag（レート対象外）"]
+const MODE_REVERSE_TAG := 1
 
 ## H-05: おまかせマッチの検索間隔・タイムアウト
 const QUICK_MATCH_RETRY_INTERVAL := 3.0
@@ -67,6 +74,11 @@ func _ready() -> void:
 
 	for label in FILTER_LABELS:
 		tier_filter.add_item(tr(label))
+	for label in MODE_LABELS:
+		mode_filter.add_item(tr(label))
+		mode_option.add_item(tr(label))
+	mode_filter.item_selected.connect(func(_i): _on_mode_filter_changed())
+	mode_option.item_selected.connect(func(_i): _on_mode_option_changed())
 
 	EosManager.lobby_match_list.connect(_on_lobbies_received)
 	EosManager.lobby_created.connect(_on_lobby_created)
@@ -88,12 +100,42 @@ func open() -> void:
 	room_name_edit.text = tr("%sの部屋") % ProfileManager.player_name
 	my_tier_label.text = tr("あなたのレート帯: %s") % tr(RankingManager.tier_name(ProfileManager.rating))
 	tier_lock_check.button_pressed = false
+	_sync_mode_option_to_filter()
 	if not OS.has_feature("web"):
 		_on_refresh_pressed()
 
 
 func _on_create_open_pressed() -> void:
+	# 「部屋をさがす」で選んでいたモードのまま作れるようにする
+	_sync_mode_option_to_filter()
 	tabs.current_tab = 1
+
+
+func _searching_reverse_tag() -> bool:
+	return mode_filter.selected == MODE_REVERSE_TAG
+
+
+func _creating_reverse_tag() -> bool:
+	return mode_option.selected == MODE_REVERSE_TAG
+
+
+func _sync_mode_option_to_filter() -> void:
+	mode_option.select(mode_filter.selected)
+	_on_mode_option_changed()
+
+
+## Reverse Tag はレートと無関係なので、レート帯での絞り込みを止める
+func _on_mode_filter_changed() -> void:
+	tier_filter.disabled = _searching_reverse_tag() or _quick_match_active
+	_render_lobbies()
+
+
+## Reverse Tag の部屋はレート対象外なので「同じレート帯のみ」は意味を持たない
+func _on_mode_option_changed() -> void:
+	var reverse := _creating_reverse_tag()
+	tier_lock_check.disabled = reverse
+	if reverse:
+		tier_lock_check.button_pressed = false
 
 
 func _on_refresh_pressed() -> void:
@@ -130,17 +172,27 @@ func _render_lobbies() -> void:
 		child.queue_free()
 
 	var my_rating := ProfileManager.rating
-	var tolerance := tier_filter.selected  # 0=自分の帯のみ, 1=±1帯, 2=すべて(実質無制限)
+	var reverse := _searching_reverse_tag()
+	# 0=自分の帯のみ, 1=±1帯, 2=すべて(実質無制限)。Reverse Tag はレート対象外なので常にすべて
+	var tolerance := 2 if reverse else tier_filter.selected
 
 	var visible_lobbies: Array = []
 	for lobby in _all_lobbies:
+		if bool(lobby.get("reverse_tag", false)) != reverse:
+			continue
 		var host_rating := int(lobby.get("host_rating", 1500))
 		if tolerance < 2 and not RankingManager.is_rating_compatible(host_rating, my_rating, tolerance):
 			continue
 		visible_lobbies.append(lobby)
-	visible_lobbies.sort_custom(func(a, b):
-		return absi(int(a.get("host_rating", 1500)) - my_rating) < absi(int(b.get("host_rating", 1500)) - my_rating)
-	)
+	if reverse:
+		# 人の多い部屋ほど早く始まるので上に出す
+		visible_lobbies.sort_custom(func(a, b):
+			return int(a.get("members", 1)) > int(b.get("members", 1))
+		)
+	else:
+		visible_lobbies.sort_custom(func(a, b):
+			return absi(int(a.get("host_rating", 1500)) - my_rating) < absi(int(b.get("host_rating", 1500)) - my_rating)
+		)
 
 	if visible_lobbies.is_empty():
 		var empty_lbl := Label.new()
@@ -163,14 +215,21 @@ func _build_lobby_row(lobby: Dictionary, my_rating: int) -> Control:
 	var host_rating := int(lobby.get("host_rating", 1500))
 	var tier_name := tr(RankingManager.tier_name(host_rating))
 	var tier_color := RankingManager.tier_color(host_rating)
+	var reverse := bool(lobby.get("reverse_tag", false))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 
 	var tier_lbl := Label.new()
-	tier_lbl.text = "[%s]" % tier_name
 	tier_lbl.custom_minimum_size = Vector2(72, 0)
-	tier_lbl.add_theme_color_override("font_color", tier_color)
+	if reverse:
+		# レート対象外の部屋なので、ホストのレート帯ではなくモードを出す
+		tier_lbl.text = "[Reverse Tag]"
+		tier_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		tier_lbl.add_theme_color_override("font_color", GameManager.team.TEAM_COLORS[1])
+	else:
+		tier_lbl.text = "[%s]" % tier_name
+		tier_lbl.add_theme_color_override("font_color", tier_color)
 
 	var name_lbl := Label.new()
 	name_lbl.text = str(lobby.get("name", "Room"))
@@ -182,7 +241,7 @@ func _build_lobby_row(lobby: Dictionary, my_rating: int) -> Control:
 
 	var gap_lbl := Label.new()
 	var gap := host_rating - my_rating
-	if absi(gap) >= 50:
+	if not reverse and absi(gap) >= 50:
 		gap_lbl.text = tr("レート差 %+d") % gap
 		gap_lbl.add_theme_color_override("font_color", Color(1.0, 0.75, 0.4))
 	if lobby.get("tier_lock", false):
@@ -199,6 +258,7 @@ func _build_lobby_row(lobby: Dictionary, my_rating: int) -> Control:
 	join_btn.pressed.connect(func():
 		spinner.set_active(true)
 		status_label.text = tr("ロビーに参加中...")
+		NetworkManager.eos_lobby_reverse_tag = reverse
 		EosManager.join_lobby(lobby_id)
 	)
 
@@ -235,6 +295,8 @@ func _on_quick_match_pressed() -> void:
 	_quick_match_active = true
 	_quick_match_token += 1
 	var token := _quick_match_token
+	# 探している途中でモードを変えられないよう、開始時のモードで最後まで通す(ModeFilterもbusy中は無効)
+	var reverse := _searching_reverse_tag()
 	_set_quick_match_ui_busy(true)
 	spinner.set_active(true)
 	_show_quick_match_status(tr("マッチング中… 空いている部屋を探しています"))
@@ -244,9 +306,10 @@ func _on_quick_match_pressed() -> void:
 		var lobbies: Array = await _await_lobby_list()
 		if token != _quick_match_token:
 			return  # 中断/クローズ済み。UIは_cancel_quick_match()側が既に戻している
-		var best = _find_best_quick_match_lobby(lobbies)
+		var best = pick_quick_match_lobby(lobbies, ProfileManager.rating, reverse)
 		if best != null:
-			_show_quick_match_status(tr("近いレート帯の部屋に参加中..."))
+			_show_quick_match_status(tr("Reverse Tag の部屋に参加中...") if reverse else tr("近いレート帯の部屋に参加中..."))
+			NetworkManager.eos_lobby_reverse_tag = reverse
 			EosManager.join_lobby(String(best.get("id", "")))
 			_finish_quick_match(token)
 			return
@@ -264,18 +327,31 @@ func _on_quick_match_pressed() -> void:
 		return
 	_show_quick_match_status(tr("空いている部屋が無いので新規作成します..."))
 	GameManager.tier_lock_enabled = false
-	EosManager.create_lobby(2, 8, tr("%sの部屋(%s)") % [ProfileManager.player_name, tr(RankingManager.tier_name(ProfileManager.rating))])
+	NetworkManager.eos_lobby_reverse_tag = reverse
+	var room_name := tr("%sの部屋(Reverse Tag)") % ProfileManager.player_name if reverse \
+		else tr("%sの部屋(%s)") % [ProfileManager.player_name, tr(RankingManager.tier_name(ProfileManager.rating))]
+	EosManager.create_lobby(2, 8, room_name)
 	_finish_quick_match(token)
 
 
-## ②近いレート帯・空きのある部屋を選ぶ(旧・同期版おまかせマッチと同じ選定基準)。
-## 見つからなければnullを返す
-func _find_best_quick_match_lobby(lobbies: Array) -> Variant:
-	var my_rating := ProfileManager.rating
+## おまかせマッチの参加先を選ぶ。見つからなければnullを返す。
+## 通常: ②近いレート帯・空きのある部屋のうちレート差が最小(旧・同期版おまかせマッチと同じ選定基準)。
+## Reverse Tag: レート対象外なのでレートは見ず、空きのある部屋のうち人数が最多(早く始まる方へ寄せる)。
+## モードの違う部屋は選ばない。tests/test_reverse_tag_lobby.gd から直接呼ぶため static にしてある
+static func pick_quick_match_lobby(lobbies: Array, my_rating: int, reverse_tag: bool) -> Variant:
 	var best = null
 	var best_gap := 999999
+	var best_members := -1
 	for lobby in lobbies:
-		if int(lobby.get("members", 1)) >= int(lobby.get("max_members", 8)):
+		if bool(lobby.get("reverse_tag", false)) != reverse_tag:
+			continue
+		var members := int(lobby.get("members", 1))
+		if members >= int(lobby.get("max_members", 8)):
+			continue
+		if reverse_tag:
+			if members > best_members:
+				best_members = members
+				best = lobby
 			continue
 		var host_rating := int(lobby.get("host_rating", 1500))
 		if not RankingManager.is_rating_compatible(host_rating, my_rating, 0):
@@ -300,7 +376,8 @@ func _set_quick_match_ui_busy(busy: bool) -> void:
 	quick_match_btn.disabled = busy
 	quick_match_cancel_btn.visible = busy
 	refresh_btn.disabled = busy
-	tier_filter.disabled = busy
+	tier_filter.disabled = busy or _searching_reverse_tag()
+	mode_filter.disabled = busy
 	create_open_btn.disabled = busy
 
 
@@ -336,7 +413,8 @@ func _on_do_create_pressed() -> void:
 	var max_m := int(max_members_spin.value)
 	spinner.set_active(true)
 	status_label.text = tr("ロビーを作成中...")
-	GameManager.tier_lock_enabled = tier_lock_check.button_pressed
+	GameManager.tier_lock_enabled = tier_lock_check.button_pressed and not _creating_reverse_tag()
+	NetworkManager.eos_lobby_reverse_tag = _creating_reverse_tag()
 	EosManager.create_lobby(2, max_m, r_name) # lobby_typeはEOS版では無視される(常にPublicAdvertised)
 
 
@@ -351,7 +429,8 @@ func _on_lobby_created(connect_status: int, _lobby_id: String) -> void:
 		if not EosManager.is_eos_available:
 			status_label.text = tr("EOSに接続されていないため、この部屋は他のPCの「部屋をさがす」には表示されません。")
 			status_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.4))
-		# ②EOSロビー経由=見知らぬ相手とのレーティング戦。鬼のランダム化・レート適用の判定に使う
+		# ②EOSロビー経由=見知らぬ相手との対戦(通常の部屋はレーティング戦)。鬼のランダム化・
+		# レート適用の判定に使う。Reverse Tag の部屋かどうか(eos_lobby_reverse_tag)は作成前に設定済み
 		NetworkManager.matched_via_eos_lobby = true
 		NetworkManager.start_host(true)
 	else:
@@ -367,7 +446,9 @@ func _on_lobby_joined(lobby_id: String, _permissions: int, _locked: bool, respon
 		status_label.text = tr("ロビーへの参加に失敗しました。")
 		return
 	status_label.text = tr("ロビーに参加しました！ゲームへ接続中...")
-	# ②EOSロビー経由=見知らぬ相手とのレーティング戦。鬼のランダム化・レート適用の判定に使う
+	# ②EOSロビー経由=見知らぬ相手との対戦(通常の部屋はレーティング戦)。鬼のランダム化・
+	# レート適用の判定に使う。Reverse Tag の部屋かどうか(eos_lobby_reverse_tag)は参加前に設定済みで、
+	# 参加者もホスト引き継ぎで新ホストになったときにモードを入れ直すために持っておく
 	NetworkManager.matched_via_eos_lobby = true
 	if EosManager.is_eos_available:
 		var addr := await EosManager.await_host_addr(lobby_id)
@@ -389,6 +470,7 @@ func _on_direct_join_pressed() -> void:
 		return
 	# ②DirectConnect=フレンドのみのプライベート対戦(レーティング無し、鬼は立候補制)
 	NetworkManager.matched_via_eos_lobby = false
+	NetworkManager.eos_lobby_reverse_tag = false
 	NetworkManager.start_client(addr)
 
 
@@ -396,6 +478,7 @@ func _on_direct_host_pressed() -> void:
 	GameManager.tier_lock_enabled = false
 	# ②DirectConnect=フレンドのみのプライベート対戦(レーティング無し、鬼は立候補制)
 	NetworkManager.matched_via_eos_lobby = false
+	NetworkManager.eos_lobby_reverse_tag = false
 	if NetworkManager.start_host(true):
 		hide()
 	else:
