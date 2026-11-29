@@ -1,7 +1,7 @@
 # Reverse Tag! ／ 逆転鬼ごっこ（Godot 4 / WebSocket オンライン鬼ごっこ）
 
 PC がホスト（WebSocket サーバ）、Web ブラウザがクライアントとして参加する
-3D 三人称視点のオンライン・チェイスゲーム。マリオ風のカラフルでポップな
+3D 三人称視点のオンライン・チェイスゲーム。カラフルでポップな
 160×160m のマップに、6種類のギミックを配置している。
 
 ## ルール
@@ -320,7 +320,7 @@ Blender の +Y が glTF 変換で Godot の -Z に来るので、ヒンジは `z
 片方向の矢印だと逆から乗った人が「矢印と逆へ加速する」ことになり、
 見た目が仕様に嘘をつくためで、README も「片方向の矢印にはできない」と書いていた。
 
-これをユーザー判断（本家マリオカート ワールドの見た目を優先する）で**意図的に外した**。
+これをユーザー判断（レースゲームでおなじみのダッシュ板の見た目を優先する）で**意図的に外した**。
 **挙動は変えていない。** 蹴り出す向きは今も踏んだ人の進行方向（`_travel_dir()`）で、
 山型は向きの指示ではなく「加速する板」の記号として扱う。
 逆から乗っても加速はするが、山型が指す向きへ蹴られるわけではない。
@@ -1313,7 +1313,7 @@ butler status <ユーザー名>/<プロジェクト>:windows
 | 版数 | 実体 | 上げるタイミング |
 |---|---|---|
 | `PROTOCOL_VERSION` | [autoload/game_manager.gd](autoload/game_manager.gd) の定数（現在13）。ロビー画面の `v13` 表示、タイトル画面右下の `（通信 v13）` | RPC の名前・引数・ノードパスを変えたときだけ（`### 通信の版数` 参照） |
-| `application/config/version` | `project.godot`（現在 `0.1.2`）。タイトル画面右下の `Ver 0.1.2`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
+| `application/config/version` | `project.godot`（現在 `0.9.0`）。タイトル画面右下の `Ver 0.9.0`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
 
 見た目の修正だけをリリースしても `PROTOCOL_VERSION` は変える必要が無く、
 逆に RPC を変えていないのにストア更新のたびに `PROTOCOL_VERSION` を上げる必要も無い。
@@ -1326,8 +1326,8 @@ butler status <ユーザー名>/<プロジェクト>:windows
 
 ```sh
 # project.godot の config/version を上げて main へ入れた後
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.9.0
+git push origin v0.9.0
 ```
 
 - **タグと `config/version` が一致しないと失敗する**（上の「版数の運用」を機械的に守らせるため）。
@@ -1345,24 +1345,41 @@ git push origin v0.1.0
 1. itch.io でプロジェクトを作る。**公開設定は Draft のまま**にしておく（下の「公開する前に」）。
 2. itch.io の Settings → API keys でキーを発行する。
 3. GitHub の Settings → Environments で `release` を作り、**Required reviewers** を設定し、
-   Deployment branches and tags を「タグ `v*` のみ」にする。
+   Deployment branches and tags を「`main` ブランチとタグ `v*`」に絞る。
    `BUTLER_API_KEY` は **itch.io のアカウント全体に効く鍵**で、environment で守らないと
    リポジトリへ書き込める人なら誰でもワークフローを書き換えて取り出せる。
+   `main` も許すのは、下の「手動実行での試運転」を main で流すため（タグだけにすると
+   `workflow_dispatch` が environment に弾かれて試運転できない）。どちらから走らせても
+   Required reviewers の承認が要るので、鍵の守りは変わらない。
 4. その environment に次を登録する:
 
    | 種類 | 名前 | 値 |
    | --- | --- | --- |
-   | secret | `EOS_CREDENTIALS_CFG_B64` | `eos_credentials.cfg` を base64 にしたもの |
+   | secret | `EOS_CREDENTIALS_CFG_B64` | **リリース用の** `eos_credentials.cfg` を base64 にしたもの（下記） |
    | secret | `BUTLER_API_KEY` | 手順2のキー |
    | variable | `ITCH_TARGET` | `<ユーザー名>/<プロジェクト>` |
 
+   **リリース版の cfg は開発機の cfg と `deployment_id` だけが違う**（KAN-35）。開発機の cfg は
+   Live サンドボックスの「DevDeployment」を指していて、リリース版は同じサンドボックスの
+   「Live Deployment」を指す。開発中のレート・クラウドセーブ・テストが書き込んだ値と、
+   本番のプレイヤーのデータを分けるため。開発機と2台目の PC の cfg は DevDeployment のままにする。
+   差し替えと登録は [tools/set_release_eos_secret.ps1](tools/set_release_eos_secret.ps1) で行う
+   （差し替えた cfg をディスクにもチャットにも出さず、`deployment_id` 以外が変わっていないことを確かめてから送る）:
+
    ```powershell
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes('eos_credentials.cfg')) |
-       gh secret set EOS_CREDENTIALS_CFG_B64 --env release --repo oekklab-source/Tag_game
+   # Developer Portal の「製品設定 → サンドボックス → Live → デプロイメント」で
+   # Live Deployment の ID をコピーボタンでコピーしてから
+   pwsh tools/set_release_eos_secret.ps1 -DryRun   # 差し替えの確認だけ（何も送らない）
+   pwsh tools/set_release_eos_secret.ps1           # environment release に登録する
    ```
 
+5. Actions の「Windows release」を **main で手動実行**（`push_to_itch` はオフ）し、
+   Restore / Export / Verify / Smoke test が緑になることを確かめる（`gh workflow run windows-release.yml --ref main`）。
+
 `encryption_key` を含め、`eos_credentials.cfg` の値を変えたら Secrets も入れ直すこと
-（手元のビルドと CI のビルドで値が食い違うと、クラウドセーブを互いに復号できなくなる）。
+（手元のビルドと CI のビルドで値が食い違うと、クラウドセーブを互いに復号できなくなる。
+ただし Deployment が違えばクラウドセーブの置き場所自体が別なので、開発機の exe と
+リリース版の exe の間でセーブが共有されないのは仕様どおり）。
 
 #### 公開する前に（Draft → Public）
 
@@ -1610,8 +1627,8 @@ scenes/cpu_hunter.tscn(.gd)   CPU 鬼（巡回 / 捜索 / 追跡の3状態 + 回
 scenes/cpu_runner.tscn(.gd)   CPU 逃走者（放浪 / 回避 / 危機の3状態 + 逃走先の採点 + アイテム）
 scenes/buff_set.gd            時限バフ（プレイヤーと CPU で共用）
 scenes/humanoid.tscn(.gd)     豆型キャラの着せ替え（SKINS・コスチューム・帽子）とアニメ切り替え（Idle/Run/Jump/Dive/Slip）
-assets/character/fallguy.glb  Blender 製の恐竜きぐるみ（16ボーン・9アニメ）
-assets/character/ninja.glb    Blender 製の忍び装束。ボーンとアニメは fallguy と完全に同一で、
+assets/character/dino.glb     Blender 製の恐竜きぐるみ（16ボーン・9アニメ）
+assets/character/ninja.glb    Blender 製の忍び装束。ボーンとアニメは dino と完全に同一で、
                               Model を差し替えるだけで着せ替わる
 assets/props/manhole.glb      Blender 製のワープ地点の光の柱（Beacon/Shards）
 assets/props/item_box.glb     Blender 製のプレゼント箱（Base/Lid/Burst/Confetti の4パーツ。
@@ -1641,7 +1658,7 @@ ui/logo/, ui/icons/           ロゴ「Reverse Tag!」とアイコンの PNG（b
 tools/blender/build_ui_art.py ロゴとアイコンを Blender で描いて PNG に書き出す（blender -b -P で実行）
 locale/en.po                  英語の翻訳（msgid は日本語の原文。書き方は「表示言語」節）
 autoload/settings_manager.gd  マウス感度・音量・タッチ操作・表示言語・文字サイズの設定（user://settings.json）
-scenes/settings_screen.tscn(.gd) 設定画面
+scenes/settings_screen.tscn(.gd) 設定画面（一番下に問い合わせ先・版数・ログの場所。KAN-71）
 scenes/credits_screen.tscn(.gd) クレジット・ライセンス画面（タイトル画面の左下から開く）
 scenes/legal_consent.gd       初回起動（と LegalDocs.VERSION を上げたとき）にタイトルへ重ねる法務文書の同意画面
 tools/serve.ps1               Cloudflare Tunnel を張って参加リンクを作る（外部公開用）
