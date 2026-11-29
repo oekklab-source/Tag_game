@@ -335,6 +335,9 @@ msgstr "* The tunnel script could not be started in PowerShell, so an internet i
 msgid "※トンネル（cloudflared）が途中で止まりました。インターネット接続と、ファイアウォールやウイルス対策ソフトが cloudflared.exe の通信を止めていないかを確かめて、部屋を作り直してください（同じLAN内の相手は参加できます）"
 msgstr "* The tunnel (cloudflared) stopped. Check your internet connection and that your firewall or antivirus is not blocking cloudflared.exe, then create the room again (players on the same LAN can still join)."
 
+msgid "※Cloudflare がトンネルの発行を一時的に断っているため、インターネット越しの参加リンクを作れませんでした。しばらく時間を空けてから部屋を作り直してください（同じLAN内の相手は参加できます）"
+msgstr "* Could not create an internet invite link because Cloudflare is temporarily refusing new tunnels. Wait a while, then create the room again (players on the same LAN can still join)."
+
 msgid "※時間内にインターネット越しの参加リンクを作れませんでした。インターネット接続を確かめて、部屋を作り直してください（同じLAN内の相手は参加できます）"
 msgstr "* An internet invite link could not be created in time. Check your internet connection and create the room again (players on the same LAN can still join)."
 

@@ -50,7 +50,8 @@
 
 .PARAMETER ErrorFile
     ゲーム連動モードで起動に失敗したときに、理由のコードを1行目に書き出す先。
-    not_found = cloudflared が見つからない / exited = cloudflared が途中で終了した。
+    not_found = cloudflared が見つからない / exited = cloudflared が途中で終了した /
+    rate_limited = Cloudflare がトンネルの発行を 429 で断った。
     2行目以降は調査用の詳細（cloudflared のログの末尾など）。
 
 .PARAMETER CloudflaredExe
@@ -138,7 +139,11 @@ if ($ParentPid -gt 0) {
         while (-not $parent.HasExited) {
             if ($proc.HasExited) {
                 $tail = (Get-Content $logFile -Tail 20 -ErrorAction SilentlyContinue) -join "`n"
-                Write-TunnelError 'exited' $tail
+                # 429 は Cloudflare が quick tunnel の発行を断った場合。回線やファイアウォールを
+                # 疑わせる 'exited' の案内とは対処が違う（時間を空けるしかない）
+                $code = 'exited'
+                if ($tail -match 'status 429') { $code = 'rate_limited' }
+                Write-TunnelError $code $tail
                 break
             }
             if (-not $tunnelHost) {
