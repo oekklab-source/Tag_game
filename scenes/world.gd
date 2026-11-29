@@ -179,6 +179,8 @@ func spawn_dropped_item(kind: int, pos: Vector3, yaw: float,
 		n.thrower_peer_id = thrower_id if thrown else -1
 		if thrown:
 			n.thrower_name = thrower_name if not thrower_name.is_empty() else str(thrower_id)
+			n.thrown_by_ghost = GameManager.in_team_round() \
+				and GameManager.team.is_ghost_name(n.thrower_name)
 	items.add_child(n)
 
 

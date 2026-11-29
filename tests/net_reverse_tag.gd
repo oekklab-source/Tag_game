@@ -135,7 +135,7 @@ func _full_round() -> void:
 		banana._on_body_entered(_node(hunter_name))
 	await _settle()
 	_ok("バナナを当てた %s が復活" % runner_name, not team.is_ghost_name(runner_name))
-	_eq("復活しても得点は減らない", team.score[team.hunting_team], 1)
+	_eq("復活すると捕まえた1点が取り消される（KAN-107）", team.score[team.hunting_team], 0)
 	await _gap()
 
 	# 5) 入れ替え
