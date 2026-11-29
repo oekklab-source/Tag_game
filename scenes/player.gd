@@ -156,6 +156,8 @@ var warp_grace := 0.0               # ワープ直後、is_on_floor() の古い�
 var item: int = Item.NONE
 ## Reverse Tag の幽霊がバナナを再び持てるまでの秒
 var _ghost_reload := 0.0
+## 手持ちのバナナが幽霊として補充されたものか。幽霊でなくなったら手放すため
+var _ghost_banana := false
 var item_lock := 0.0                # >0 の間はルーレット中で、まだ使えない
 var stun_left := 0.0                # バナナを踏んだ時の操作不能時間
 ## 転んでいる最中か。見た目の Slip モーションに使うのでレプリケートする
@@ -708,11 +710,20 @@ func give_item(id: int) -> void:
 func _tick_ghost_banana(delta: float) -> void:
 	if not GameManager.is_ghost(self):
 		_ghost_reload = 0.0
+		# 幽霊のバナナは幽霊の間だけのもの。持ったまま復活・入れ替えになると、
+		# 逃げ役や鬼になってから使い放題の1本をもう1本得してしまう（KAN-107）
+		if _ghost_banana:
+			_ghost_banana = false
+			if item == Item.BANANA:
+				item = Item.NONE
+				item_lock = 0.0
+				item_changed.emit(item)
 		return
 	_ghost_reload = maxf(_ghost_reload - delta, 0.0)
 	if _ghost_reload <= 0.0 and item != Item.BANANA:
 		item = Item.BANANA
 		item_lock = 0.0
+		_ghost_banana = true
 		item_changed.emit(item)
 
 
@@ -745,6 +756,7 @@ func _use_item() -> void:
 		_:
 			return
 	item = Item.NONE
+	_ghost_banana = false
 	item_changed.emit(item)
 
 
