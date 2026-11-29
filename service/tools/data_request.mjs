@@ -64,14 +64,14 @@ const tmp = mkdtempSync(join(tmpdir(), "tag-data-request-"));
 process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
 
 function wrangler(cwd, args, opts) {
-	const full = ["wrangler", ...args];
+	const full = [join(cwd, "node_modules", "wrangler", "bin", "wrangler.js"), ...args];
 	if (opts.local) {
 		full.push("--local");
 		if (opts.persistTo) full.push("--persist-to", opts.persistTo);
 	}
-	// Windows では npx が .cmd なので shell 経由で起動する。引数は上で形を確かめた値と
-	// 一時ファイルのパスだけで、利用者の自由な文字列をシェルに渡すことはない
-	const r = spawnSync("npx", full, { cwd, encoding: "utf8", shell: process.platform === "win32" });
+	// shell も npx も通さず node で直接起動する。名前の索引のキー(name:<表示名>)には利用者が
+	// 自由に付けた文字列が入るので、shell を通すと担当者の PC でコマンドを実行されうる
+	const r = spawnSync(process.execPath, full, { cwd, encoding: "utf8" });
 	return { ok: r.status === 0, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 
