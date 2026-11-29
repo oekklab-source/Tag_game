@@ -80,6 +80,7 @@ signal public_address_ready(addr: String)
 ## Cloudflare Tunnel を張れなかった（インターネット越しの参加者はつながれない。LAN内なら可）。
 ## reason は "not_found"（cloudflared未インストール）/ "exited"（途中で終了）/ "timeout"
 ## / "launch_failed"（serve.ps1 自体が走らなかった。実行ポリシーで拒否された等）
+## / "rate_limited"（Cloudflare が quick tunnel の発行を 429 で断った）
 signal tunnel_failed(reason: String)
 ## URL の ?s= による自動参加は1回だけ。接続失敗時は leave() が title.tscn へ戻すので、
 ## ガードが無いと同じアドレスへ無限に再接続しに行く

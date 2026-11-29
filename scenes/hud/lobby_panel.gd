@@ -190,6 +190,8 @@ static func tunnel_failure_note(reason: String, exported: bool) -> String:
 			return TranslationServer.translate("※トンネル用のスクリプトを PowerShell で起動できなかったため、インターネット越しの参加リンクを作れませんでした。PC の設定で PowerShell の実行が止められている可能性があります（同じLAN内の相手は参加できます）")
 		"exited":
 			return TranslationServer.translate("※トンネル（cloudflared）が途中で止まりました。インターネット接続と、ファイアウォールやウイルス対策ソフトが cloudflared.exe の通信を止めていないかを確かめて、部屋を作り直してください（同じLAN内の相手は参加できます）")
+		"rate_limited":
+			return TranslationServer.translate("※Cloudflare がトンネルの発行を一時的に断っているため、インターネット越しの参加リンクを作れませんでした。しばらく時間を空けてから部屋を作り直してください（同じLAN内の相手は参加できます）")
 		"timeout":
 			return TranslationServer.translate("※時間内にインターネット越しの参加リンクを作れませんでした。インターネット接続を確かめて、部屋を作り直してください（同じLAN内の相手は参加できます）")
 	return TranslationServer.translate("※インターネット越しの参加リンクを作れませんでした。部屋を作り直してください（同じLAN内の相手は参加できます）")
@@ -265,9 +267,13 @@ func update_lobby(overlay_open: bool) -> void:
 		_rebuild_seats(ids.size(), cpu_fill)
 	# 部屋作成ダイアログの注記はホスト開始ですぐ隠れるので、待機中ずっと見えるここにも出す
 	# (EOS未接続のcreate_lobby()は仮の部屋を作るだけで、他のPCの検索には出ない)
-	status_sub.visible = is_host and is_eos_matched and not EosManager.is_eos_available
+	# EOS経由の部屋は招待リンクの欄を隠すので、トンネル失敗の注記もここに出さないと
+	# ホストが「LANの外からは入れない部屋」に気付けない
+	status_sub.visible = is_host and is_eos_matched \
+		and (not EosManager.is_eos_available or not _tunnel_note.is_empty())
 	if status_sub.visible:
-		status_sub.text = tr("※EOSに接続されていないため、この部屋は他のPCからは見えません")
+		status_sub.text = _tunnel_note if EosManager.is_eos_available \
+			else tr("※EOSに接続されていないため、この部屋は他のPCからは見えません")
 
 	_rebuild_roster(ids, me, is_host, is_eos_matched)
 
