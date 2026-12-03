@@ -369,7 +369,7 @@ func _physics_process(delta: float) -> void:
 	var holding_bumper_bounce := bumper_bounce_left > 0.0
 	bumper_bounce_left = maxf(bumper_bounce_left - delta, 0.0)
 
-	var speed := BASE_SPEED * GameManager.get_speed_mult(my_id) * buffs.get_mult(&"speed")
+	var speed := BASE_SPEED * GameManager.speed_mult_of(self) * buffs.get_mult(&"speed")
 	if is_dashing:
 		speed *= DASH_MULT
 

@@ -40,6 +40,7 @@ func _ready() -> void:
 	await _test_grace_overlap()
 	await _test_ghost_banana_dropped()
 	await _test_swap()
+	await _test_slowdown()
 	await _test_wipe()
 	await _test_score_and_draw()
 	await _test_leave(world)
@@ -220,6 +221,46 @@ func _test_swap() -> void:
 			ok = false
 	_assert(ok, "CPU が新しい役のシーンに差し替わる")
 	_assert(_team.members(0).size() == 4 and _team.members(1).size() == 4, "差し替え後も4対4")
+
+
+## 減速は「今の鬼」だけに掛かり、入れ替えのたびに移る。何度入れ替えても重ならず、戻し忘れも無い
+func _test_slowdown() -> void:
+	print("\n--- [4b] 鬼の減速は入れ替えで交代する ---")
+	var me: Node3D = _team._character("1")
+	for i in 4:
+		GameManager.head_start_left = 0.0
+		var wrong: Array[String] = []
+		for n in _team.members(0) + _team.members(1):
+			var want := 0.95 if _team.team_of_name(String(n.name)) == _team.hunting_team else 1.0
+			if not is_equal_approx(GameManager.speed_mult_of(n), want):
+				wrong.append("%s=%.3f" % [n.name, GameManager.speed_mult_of(n)])
+		_assert(wrong.is_empty(), "入れ替え%d回目: 鬼チームだけが95%% %s" % [i, ", ".join(wrong)])
+		# 倍率だけでなく、実際に走る速さも変わること
+		var hunting: bool = _team.is_hunter_name("1")
+		var v := await _run_speed(me)
+		var want_v := Player.BASE_SPEED * (0.95 if hunting else 1.0)
+		_assert(absf(v - want_v) < 0.05, "人間が%sの間は %.2f m/s で走る (%.2f)" % [
+			"鬼" if hunting else "逃げ", want_v, v])
+		_team.turn = 0  # 4ターン目の終わりで決着させない
+		_team._swap_now()
+		await _frames(3)
+
+
+## 開けた所を走らせて速さの中央値を返す。測っている間に誰も捕まらないよう、無敵を延ばしておく
+func _run_speed(me: Node3D) -> float:
+	for n in _team.team_of:
+		_team._revive_grace[n] = 10.0
+	me.teleport(WorldData.zone_point(0, 0.0, 12.0) + Vector3(0, 0.5, 0))
+	Input.action_press("move_forward")
+	await _frames(20)
+	var speeds: Array[float] = []
+	for i in 20:
+		await get_tree().physics_frame
+		speeds.append(Vector2(me.velocity.x, me.velocity.z).length())
+	Input.action_release("move_forward")
+	_team._revive_grace.clear()
+	speeds.sort()
+	return speeds[speeds.size() / 2]
 
 
 func _test_wipe() -> void:
