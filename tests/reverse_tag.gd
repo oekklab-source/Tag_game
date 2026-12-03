@@ -37,10 +37,14 @@ func _ready() -> void:
 	await _test_start()
 	await _test_touch_and_ghost()
 	await _test_banana_revive(world)
+	await _test_grace_overlap()
+	await _test_ghost_banana_dropped()
 	await _test_swap()
+	await _test_slowdown()
 	await _test_wipe()
 	await _test_score_and_draw()
 	await _test_leave(world)
+	await _test_late_join()
 	await _test_classic_unchanged()
 	_test_result_copy()
 
@@ -139,14 +143,58 @@ func _test_banana_revive(world: Node) -> void:
 	# 実際にバナナを投げて当てる。鬼が動かないよう静止中にしておく
 	GameManager.head_start_left = 100.0
 	var h := _pick(ht, true)
+	# 幽霊でないときに投げたバナナは、当たる前に投げ手が幽霊になっても復活に使えない（KAN-107）
+	var tname := String(teammate.name)
+	world.spawn_dropped_item(Player.Item.BANANA, h.global_position + Vector3(0, 1.0, 0), 0.0,
+		Vector3(0, -2.0, 0), -1, tname)
+	_team.ghosts[tname] = true
+	await _frames(20)
+	_assert(_team.is_ghost_name(tname), "幽霊になる前に投げたバナナでは復活しない")
+	_team.ghosts.erase(tname)
+	_assert(_team.score[ht] == 1, "復活の前は鬼チームに1点 (%d)" % _team.score[ht])
 	world.spawn_dropped_item(Player.Item.BANANA, h.global_position + Vector3(0, 1.0, 0), 0.0,
 		Vector3(0, -2.0, 0), -1, gname)
 	await _frames(20)
 	_assert(not _team.is_ghost_name(gname), "敵の鬼に当てた幽霊が復活する")
+	_assert(_team.score[ht] == 0, "復活すると捕まえた1点が取り消される (%d)" % _team.score[ht])
 	GameManager.head_start_left = 0.0
 	GameManager.report_touch(h, ghost)
 	_assert(not _team.is_ghost_name(gname), "復活直後は捕まらない（REVIVE_GRACE）")
 	_assert(not (ghost as PhysicsBody3D).get_collision_exceptions().has(h), "復活すると衝突例外が外れる")
+
+
+func _test_grace_overlap() -> void:
+	print("\n--- [3b] 復活の無敵が切れた時に鬼と重なっていれば捕まる ---")
+	GameManager.head_start_left = 0.0
+	var ht: int = _team.hunting_team
+	var h := _pick(ht, true)
+	var r := _pick(1 - ht, false)
+	var rname := String(r.name)
+	var before: int = _team.score[ht]
+	# どちらも CPU なので AI を止め、重なったまま動かないようにする
+	h.set_physics_process(false)
+	r.set_physics_process(false)
+	_team._revive_grace[rname] = 0.1
+	r.global_position = h.global_position + Vector3(0.3, 0, 0)
+	await _frames(3)
+	_assert(not _team.is_ghost_name(rname), "無敵の間は重なっても捕まらない")
+	await _frames(12)
+	_assert(_team.is_ghost_name(rname), "無敵が切れた時点の重なりで捕まる")
+	_assert(_team.score[ht] == before + 1, "鬼チームに1点 (%d)" % _team.score[ht])
+	h.set_physics_process(true)
+	r.set_physics_process(true)
+
+
+func _test_ghost_banana_dropped() -> void:
+	print("\n--- [3c] 幽霊のバナナは幽霊でなくなったら手放す ---")
+	var me: Node = _team._character("1")
+	me.item = Player.Item.NONE
+	_team._set_ghost("1", true, _team.score[0], _team.score[1])
+	await _frames(3)
+	_assert(me.item == Player.Item.BANANA, "幽霊はバナナを持つ")
+	_team._set_ghost("1", false, _team.score[0], _team.score[1])
+	await _frames(3)
+	_assert(me.item == Player.Item.NONE, "幽霊でなくなるとそのバナナを手放す (%d)" % me.item)
 
 
 func _test_swap() -> void:
@@ -173,6 +221,46 @@ func _test_swap() -> void:
 			ok = false
 	_assert(ok, "CPU が新しい役のシーンに差し替わる")
 	_assert(_team.members(0).size() == 4 and _team.members(1).size() == 4, "差し替え後も4対4")
+
+
+## 減速は「今の鬼」だけに掛かり、入れ替えのたびに移る。何度入れ替えても重ならず、戻し忘れも無い
+func _test_slowdown() -> void:
+	print("\n--- [4b] 鬼の減速は入れ替えで交代する ---")
+	var me: Node3D = _team._character("1")
+	for i in 4:
+		GameManager.head_start_left = 0.0
+		var wrong: Array[String] = []
+		for n in _team.members(0) + _team.members(1):
+			var want := 0.95 if _team.team_of_name(String(n.name)) == _team.hunting_team else 1.0
+			if not is_equal_approx(GameManager.speed_mult_of(n), want):
+				wrong.append("%s=%.3f" % [n.name, GameManager.speed_mult_of(n)])
+		_assert(wrong.is_empty(), "入れ替え%d回目: 鬼チームだけが95%% %s" % [i, ", ".join(wrong)])
+		# 倍率だけでなく、実際に走る速さも変わること
+		var hunting: bool = _team.is_hunter_name("1")
+		var v := await _run_speed(me)
+		var want_v := Player.BASE_SPEED * (0.95 if hunting else 1.0)
+		_assert(absf(v - want_v) < 0.05, "人間が%sの間は %.2f m/s で走る (%.2f)" % [
+			"鬼" if hunting else "逃げ", want_v, v])
+		_team.turn = 0  # 4ターン目の終わりで決着させない
+		_team._swap_now()
+		await _frames(3)
+
+
+## 開けた所を走らせて速さの中央値を返す。測っている間に誰も捕まらないよう、無敵を延ばしておく
+func _run_speed(me: Node3D) -> float:
+	for n in _team.team_of:
+		_team._revive_grace[n] = 10.0
+	me.teleport(WorldData.zone_point(0, 0.0, 12.0) + Vector3(0, 0.5, 0))
+	Input.action_press("move_forward")
+	await _frames(20)
+	var speeds: Array[float] = []
+	for i in 20:
+		await get_tree().physics_frame
+		speeds.append(Vector2(me.velocity.x, me.velocity.z).length())
+	Input.action_release("move_forward")
+	_team._revive_grace.clear()
+	speeds.sort()
+	return speeds[speeds.size() / 2]
 
 
 func _test_wipe() -> void:
@@ -226,6 +314,50 @@ func _test_leave(_world: Node) -> void:
 		if String(n).begins_with("CPU") and _team.team_of_name(n) == 1 - ht:
 			replaced = true
 	_assert(replaced, "幽霊だった人の代わりは幽霊の CPU")
+
+
+func _team_size(t: int) -> int:
+	var c := 0
+	for k in _team.team_of:
+		if _team.team_of_name(String(k)) == t:
+			c += 1
+	return c
+
+
+func _test_late_join() -> void:
+	print("\n--- [7b] 途中参加は次の入れ替えで CPU と交代する（5対4にしない） ---")
+	await _restart()
+	GameManager.head_start_left = 0.0
+	var host_team: int = _team.team_of_name("1")
+	_team.on_peer_joined(88)
+	_assert(_team.team_of_name("88") == 1 - host_team, "交代できる CPU が多いチーム（ホストのいない方）に入る")
+	_assert(_team.is_ghost_name("88"), "ラウンド中は幽霊で待つ")
+	# 復活できるかは敵の鬼に当てた時だけ問われるので、逃げ側に置いて確かめる
+	var ht: int = _team.hunting_team
+	_team.team_of["88"] = 1 - ht
+	var before := [_team.score[0], _team.score[1]]
+	_team.on_banana_hit("88", _pick(ht, true))
+	_assert(_team.is_ghost_name("88"), "交代待ちの間は復活しない")
+	_assert(_team.score[0] == before[0] and _team.score[1] == before[1], "点も変わらない")
+	# 交代待ちのまま抜けたら、CPU で埋めない（まだ CPU と入れ替わっていない）
+	_team.on_peer_joined(89)
+	var cpus_before := get_tree().get_nodes_in_group("cpu_hunters").size() \
+		+ get_tree().get_nodes_in_group("cpu_runners").size()
+	_team.on_peer_left(89, Vector3(0, 5, 0))
+	await _frames(2)
+	var cpus_after := get_tree().get_nodes_in_group("cpu_hunters").size() \
+		+ get_tree().get_nodes_in_group("cpu_runners").size()
+	_assert(not _team.team_of.has("89") and cpus_after == cpus_before, "交代待ちが抜けても CPU は増えない")
+	_assert(_team_size(1 - ht) == 5, "入れ替え前は待っている人のぶん5人 (%d)" % _team_size(1 - ht))
+	GameManager.time_left = 0.02
+	await _frames(6)
+	_assert(_team.turn == 1, "入れ替わる")
+	_assert(_team_size(0) == 4 and _team_size(1) == 4,
+		"入れ替え後は4対4 (%d/%d)" % [_team_size(0), _team_size(1)])
+	_assert(_team.team_of.has("88") and not _team.is_ghost_name("88"), "途中参加者は普通に参加する")
+	_team.on_peer_left(88, Vector3(0, 5, 0))
+	await _frames(2)
+	_assert(_team_size(0) == 4 and _team_size(1) == 4, "その後に抜けたら CPU が埋める")
 
 
 func _test_classic_unchanged() -> void:

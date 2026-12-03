@@ -19,6 +19,10 @@ var thrower_peer_id := -1
 ## 投げ手のノード名。サーバーだけが持つ（world.gd の spawn_dropped_item が入れる）。
 ## CPU は peer_id を持たないので、Reverse Tag の幽霊 CPU の投げたバナナも見分けられるよう名前で持つ
 var thrower_name := ""
+## 投げた時点で投げ手が Reverse Tag の幽霊だったか。サーバーだけが持つ（spawn_dropped_item が入れる）。
+## 当たった時点の状態だけで見ると、鬼だったターンに投げて残っていたバナナ（最長 LIFETIME 秒）でも、
+## 入れ替え後に投げ手が捕まって幽霊になっていれば復活できてしまう（KAN-107）
+var thrown_by_ghost := false
 var _velocity := Vector3.ZERO
 var _support: Node3D = null
 var _support_local_position := Vector3.ZERO
@@ -104,7 +108,8 @@ func _on_body_entered(body: Node3D) -> void:
 	if not _landed and _thrown() and String(body.name) == thrower_name:
 		return
 	_used = true
-	GameManager.team.on_banana_hit(thrower_name, body)
+	if thrown_by_ghost:
+		GameManager.team.on_banana_hit(thrower_name, body)
 	_hit.rpc(body.get_path())
 
 

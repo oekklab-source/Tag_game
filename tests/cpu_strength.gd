@@ -65,9 +65,20 @@ func _test_conserve(cpus: Array[Node3D]) -> void:
 	for c in cpus:
 		c.stamina = c.STAMINA_MAX
 	var frames := int(ceil(3.0 * Engine.physics_ticks_per_second))
+	var speeds: Array[float] = []
 	for i in range(frames):
 		await get_tree().physics_frame
 		_hide_runner()
+		for c in cpus:
+			var v := Vector2(c.velocity.x, c.velocity.z).length()
+			if v > 2.0:
+				speeds.append(v)
+	# 鬼3人ぶんの減速が人間の鬼と同じに掛かっているか。ブーストや段差で外れる瞬間があるので中央値で見る
+	speeds.sort()
+	var median := speeds[speeds.size() / 2] if not speeds.is_empty() else 0.0
+	var want: float = Player.BASE_SPEED * GameManager.hunter_mult_for(GameManager.MAX_HUNTERS)
+	_report("人数による減速が人間の鬼と同じ", absf(median - want) < 0.1,
+		"巡回の速さが %.2f m/s（%.2f のはず）" % [median, want])
 	var lowest := INF
 	for c in cpus:
 		lowest = minf(lowest, c.stamina)
