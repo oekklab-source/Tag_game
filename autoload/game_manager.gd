@@ -276,9 +276,13 @@ func stamina_max_for(peer_id: int) -> float:
 
 
 func get_speed_mult(peer_id: int) -> float:
-	if state == State.PLAYING and peer_id != runner_id and not team.enabled:
-		return hunter_mult
-	return 1.0
+	return 1.0 if peer_id == runner_id else hunter_speed_mult()
+
+
+## 鬼の人数による減速。CPU の鬼も人間の鬼と同じ条件でこれを掛ける
+## （Reverse Tag は人数が同じチーム同士なので掛けない）
+func hunter_speed_mult() -> float:
+	return hunter_mult if state == State.PLAYING and not team.enabled else 1.0
 
 
 ## ラウンド中の Reverse Tag か（準備中にモードを選んでいるだけの間は false）
