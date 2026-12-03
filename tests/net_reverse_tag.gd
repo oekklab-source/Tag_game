@@ -98,6 +98,7 @@ func _full_round() -> void:
 	_eq("チームAの人数", team.members(0).size(), 4)
 	_eq("チームBの人数", team.members(1).size(), 4)
 	_check_nodes_match_table()
+	_check_slowdown()
 	print("  先攻の鬼チーム: %s" % team.TEAM_NAMES[team.hunting_team])
 	await _gap()
 
@@ -149,6 +150,7 @@ func _full_round() -> void:
 	_eq("入れ替え後もチーム表は8人", team.team_of.size(), 8)
 	_check_nodes_match_table()
 	_check_cpu_roles()
+	_check_slowdown()
 	await _gap()
 
 	# 6) 逃げ側の全滅で決着
@@ -201,6 +203,16 @@ func _late_join() -> void:
 	if not _is_host:
 		var p := _node(me)
 		_eq("途中参加の幽霊の手持ちがバナナ", p.item if p else -1, Player.Item.BANANA)
+
+
+## 速さは各自の端末が決めるので、減速の対象が両側で食い違わないこと
+func _check_slowdown() -> void:
+	var team = GameManager.team
+	var ok := true
+	for n in ["1", str(_client_id)]:
+		var want := 0.95 if team.team_of_name(n) == team.hunting_team else 1.0
+		ok = ok and is_equal_approx(GameManager.speed_mult_of(_node(n)), want)
+	_ok("減速は今の鬼チームだけ", ok)
 
 
 ## チーム表の名前がすべてキャラとして存在し、キャラもすべて表に載っていること

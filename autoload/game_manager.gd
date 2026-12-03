@@ -275,14 +275,14 @@ func stamina_max_for(peer_id: int) -> float:
 	return hunter_stamina_max_for(maxi(hunter_count, 1))
 
 
-func get_speed_mult(peer_id: int) -> float:
-	return 1.0 if peer_id == runner_id else hunter_speed_mult()
-
-
-## 鬼の人数による減速。CPU の鬼も人間の鬼と同じ条件でこれを掛ける
-## （Reverse Tag は人数が同じチーム同士なので掛けない）
-func hunter_speed_mult() -> float:
-	return hunter_mult if state == State.PLAYING and not team.enabled else 1.0
+## 鬼の人数による減速。人間の鬼も CPU の鬼も、どちらのモードでもここだけを通す。
+## 結果を各キャラに保存せず、毎フレーム「今、鬼か」から決めること。保存すると、Reverse Tag の
+## 入れ替えで戻し忘れて減速しっぱなしになったり、次に鬼になったとき重ね掛けになったりする。
+## Reverse Tag の人数は定員で数える（途中参加の 5 人目などで速さを途中で変えない）
+func speed_mult_of(n: Node) -> float:
+	if state != State.PLAYING or not is_hunter_node(n):
+		return 1.0
+	return hunter_mult_for(team.TEAM_SIZE) if team.enabled else hunter_mult
 
 
 ## ラウンド中の Reverse Tag か（準備中にモードを選んでいるだけの間は false）

@@ -21,7 +21,7 @@ const STUCK_ESCAPE := preload("res://scenes/stuck_escape.gd")
 ## この結果、直線で逃げ続ける相手には**原理的に追いつけない**。捕獲力はすべて
 ## 早期発見・先読み・挟み込み・退路封鎖から来る。
 ## 弱すぎると感じた時に最初に戻すレバーがここ（Player.BASE_SPEED の定数倍にする）。
-## 鬼の人数による減速（GameManager.hunter_speed_mult）も人間の鬼と同じ条件で掛かる
+## 鬼の人数による減速（GameManager.speed_mult_of）も人間の鬼と同じ条件で掛かる
 const SPEED := Player.BASE_SPEED
 ## 巡航の上に乗せる全力。人間の鬼・逃走者と同じ 10.5 m/s
 const DASH_SPEED := Player.BASE_SPEED * Player.DASH_MULT
@@ -336,7 +336,7 @@ func _physics_process(delta: float) -> void:
 
 	# プレイヤーと同じく、空中では慣性を保つ（打ち上げ・ブーストが消えないように）
 	var speed := (DASH_SPEED if is_dashing else SPEED) \
-		* GameManager.hunter_speed_mult() * buffs.get_mult(&"speed")
+		* GameManager.speed_mult_of(self) * buffs.get_mult(&"speed")
 	var target := Vector2(dir.x, dir.z) * speed
 	if sync_respawn_left > 0.0:
 		velocity.x = 0.0
