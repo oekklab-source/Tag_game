@@ -152,8 +152,10 @@ static func boost_assist(pos: Vector3, dir: Vector3, goal: Vector3) -> Vector3:
 ## 足元寄りの横腹のうちいちばん奥（＝いちばん高い所）を通る。CPU の体はそこを登れず、
 ## 押し続けたまま鬼に捕まっていた（KAN-108）。
 ## 次の1点だけでなく先まで見るのは、横腹の手前の点が「床の上」にあり、そこへ着くたびに
-## 引き返すのを繰り返すため。経路の途中に横腹があるうちは、足元を回りきるまで続ける
-static func ramp_detour(pos: Vector3, path: PackedVector3Array, index: int) -> Vector3:
+## 引き返すのを繰り返すため。経路の途中に横腹があるうちは、足元を回りきるまで続ける。
+## step は、この高さまでの横腹なら越えられるとみなす値（歩きなら RAMP_STEP）
+static func ramp_detour(pos: Vector3, path: PackedVector3Array, index: int,
+		step := RAMP_STEP) -> Vector3:
 	for r in _ramps():
 		var rel: Vector3 = pos - r.foot
 		var along: float = rel.dot(r.up)
@@ -162,7 +164,7 @@ static func ramp_detour(pos: Vector3, path: PackedVector3Array, index: int) -> V
 		if rel.y > 0.6 or along > r.run or along < -RAMP_FOOT_AHEAD * 2.0 \
 				or absf(across) < half or absf(across) > half + RAMP_SIDE_RANGE:
 			continue
-		if not _enters_ramp_side(r, along, across, path, index):
+		if not _enters_ramp_side(r, along, across, path, index, step):
 			continue
 		var s := signf(across)
 		# まず縁の外を足元の手前まで下り、そこから内側へ入る（斜めに入ると横腹に当たる）
@@ -173,7 +175,7 @@ static func ramp_detour(pos: Vector3, path: PackedVector3Array, index: int) -> V
 
 ## 経路が最初に縁を越えて内側へ入る所が、登れない高さの横腹か
 static func _enters_ramp_side(r: Dictionary, along: float, across: float,
-		path: PackedVector3Array, index: int) -> bool:
+		path: PackedVector3Array, index: int, step: float) -> bool:
 	var half := WorldBuilder.RAMP_WIDTH * 0.5
 	for i in range(index, mini(index + RAMP_LOOKAHEAD, path.size())):
 		var rel: Vector3 = path[i] - r.foot
@@ -182,7 +184,7 @@ static func _enters_ramp_side(r: Dictionary, along: float, across: float,
 		if absf(c) < half:
 			var t := (absf(across) - half) / maxf(absf(across) - absf(c), 0.001)
 			var at := lerpf(along, a, t)
-			return at < r.run and at * r.rise / r.run > RAMP_STEP
+			return at < r.run and at * r.rise / r.run > step
 		along = a
 		across = c
 	return false
