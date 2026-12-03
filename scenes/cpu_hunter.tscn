@@ -78,6 +78,7 @@ font_size = 44
 
 [node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
 path_desired_distance = 0.6
+path_height_offset = 0.5
 target_desired_distance = 0.8
 
 [node name="MultiplayerSynchronizer" type="MultiplayerSynchronizer" parent="."]
