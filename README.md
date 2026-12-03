@@ -1544,6 +1544,9 @@ clone / pull しただけでは入らない。Client Secret を含むため git 
 既定値のままだと経路点が進まず、その場で前後に振動して一歩も動けなくなる。
 同じ理由で、壁に食い込む向きの成分は `_slide_along_walls()` で毎フレーム落としている
 （スロープを横から押し続けて6秒動けず捕まった回帰）。
+それでもナビの経路がスロープの横腹（CPU の体では登れない段差）を通ると止まるので、
+逃走者は `CpuNavAssist.ramp_detour()` で足元へ回り込む（KAN-108、`tests/cpu_ramp.tscn`）。
+**鬼には入れていない**: 入れると CPU 鬼が大幅に強くなり、ソロモードの難しさが変わる（KAN-111 で判断する）。
 
 CPU 鬼も？ブロックのアイテムを取る。使いどころは cpu_hunter.gd の `_try_use_item`
 にまとめてあり、置き物は**先回りできている時（逃走者が自分の背後）だけ**置く。
@@ -1714,6 +1717,7 @@ tests/hat_placement.gd        ⑤帽子の装着位置（Chestボーン基準オ
 tests/hunter_squad.tscn       鬼3人の定員と連携（分担探索・挟み込み）の検証
 tests/cpu_strength.tscn       CPU 鬼の個体能力（首振り・ダッシュ・予測・アイテム）の検証
 tests/cpu_escape.tscn         CPU 逃走者の判断（温存・ダッシュ・挟み回避・角回避・アイテム・逃げ切り）の検証
+tests/cpu_ramp.tscn           CPU 逃走者がスロープの横で止まらず登れるかの検証（全スロープ）
 tests/reverse_tag.tscn        Reverse Tag の進行（4対4・幽霊化と得点・バナナで復活・入れ替え・全滅/得点/引き分け・
                               離脱の穴埋め・旧モードへ戻せること）の検証
 tests/net_reverse_tag.tscn    2ピアで Reverse Tag（チーム希望・CPU の複製・幽霊とバナナ復活・入れ替え・全滅・

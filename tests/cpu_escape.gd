@@ -5,10 +5,21 @@ extends Node
 ## cpu_strength.tscn が鬼の「1体としての強さ」を測るのと対になるテスト。
 ## 逃走側の強さは脚ではなく判断から出ているので、見るのは速度ではなく
 ## 「どこを行き先に選んだか」「いつスタミナを吐いたか」。
+##
+## 80秒ほどかかる。単体で流すときは制限時間（既定90秒）を延ばす:
+##   pwsh tools/run_headless_test.ps1 res://tests/cpu_escape.tscn -TimeoutSec 180
 
 ## 中央から北・東・南の3方向に鬼を湧かせて追わせる。脚は同一なので、
 ## 囲まれた状態から凌げるなら「行き先の選び方」が効いているということ
 const SURVIVE_TIME := 25.0
+## 1回の勝ち負けではなく、複数回の平均生存時間で見る（KAN-108）。
+## 判断が正しくても1〜2割の回は 25 秒以内に捕まるので、1回勝負だとコードと無関係に落ちる。
+## 実測の平均: 正常 22.5〜25.0 秒 / スロープの横腹で止まる不具合があった頃 17.7〜19.4 秒 /
+## 行き先をでたらめに選ぶ 12.5〜13.5 秒
+const SURVIVE_TRIALS := 8
+const SURVIVE_MEAN_MIN := 20.0
+## 早回しの倍率。物理ティックも同じ倍率で増やすので、1ティックの刻み(1/60秒)は変わらない
+const SURVIVE_SPEED := 4
 
 var _fails := 0
 var _runner: Node3D = null
@@ -159,6 +170,37 @@ func _test_survive() -> void:
 	if GameManager.state != GameManager.State.PLAYING:
 		_report("鬼3体から逃げ切る", false, "その前のテストで捕まっている")
 		return
+	var ticks := Engine.physics_ticks_per_second
+	var steps := Engine.max_physics_steps_per_frame
+	Engine.physics_ticks_per_second = ticks * SURVIVE_SPEED
+	Engine.max_physics_steps_per_frame = steps * SURVIVE_SPEED
+	Engine.time_scale = SURVIVE_SPEED
+	var held: Array[float] = []
+	for i in SURVIVE_TRIALS:
+		if i > 0:
+			await _restart_round()
+		held.append(await _survive_once(ticks))
+	Engine.time_scale = 1.0
+	Engine.physics_ticks_per_second = ticks
+	Engine.max_physics_steps_per_frame = steps
+	var mean: float = held.reduce(func(a: float, b: float) -> float: return a + b) / held.size()
+	print("  鬼3体から逃げた秒数（%.0f秒で打ち切り）: %s 平均%.1f秒" % [SURVIVE_TIME, held, mean])
+	_report("鬼3体から平均%.0f秒以上逃げる" % SURVIVE_MEAN_MIN, mean >= SURVIVE_MEAN_MIN,
+		"平均%.1f秒で捕まった" % mean)
+
+
+func _restart_round() -> void:
+	# 逃げ切った回の後はラウンドが続いている（skip_result は結果画面でしか効かない）
+	GameManager._back_to_waiting()
+	await _settle()
+	GameManager.request_start_round()
+	await _settle()
+	_runner = GameManager.get_runner() as Node3D
+
+
+## 逃げ切った秒数を返す。早回しで処理が追いつかなくても数え間違えないよう、
+## タイマーではなく物理ティックで数える
+func _survive_once(ticks: int) -> float:
 	_me.teleport(WorldData.zone_point(0, -20.0, -20.0))  # 人間は隅で静観させる
 	_runner.teleport(WorldData.zone_center(4) + Vector3(0, 1, 0))
 	# 前のテストで置いたバナナが中央に残っている。自分で踏んで転ぶと
@@ -172,14 +214,13 @@ func _test_survive() -> void:
 	await _settle()
 	for z in [1, 5, 7]:
 		_world.spawn_cpu_hunter(WorldData.zone_center(z) + Vector3(0, 3, 0))
-	var held := 0.0
-	while held < SURVIVE_TIME:
-		await get_tree().create_timer(0.25).timeout
+	var held := 0
+	while held < int(SURVIVE_TIME * ticks):
+		await get_tree().physics_frame
 		if GameManager.state != GameManager.State.PLAYING:
 			break
-		held += 0.25
-	_report("鬼3体から%.0f秒逃げ切る" % SURVIVE_TIME, held >= SURVIVE_TIME,
-		"%.1f秒で捕まった" % held)
+		held += 1
+	return snappedf(float(held) / ticks, 0.1)
 
 
 ## --- 補助 ---------------------------------------------------------------
