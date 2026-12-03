@@ -20,6 +20,11 @@ const BOOST_SEEK_WEIGHT := 1.2
 const ITEM_SEEK_RANGE := 16.0
 const ITEM_SEEK_DOT := 0.35       # 進行方向とのなす角（約70°）以内の箱だけ
 const ITEM_SEEK_WEIGHT := 1.0
+## スロープの横腹を越えられる高さ。半径 0.35 のカプセルが登れるのは 0.1m ほど
+const RAMP_STEP := 0.1
+const RAMP_LOOKAHEAD := 4         # 経路の何点先までに横腹を通るかを見るか
+const RAMP_SIDE_RANGE := 3.0      # スロープの縁からこの距離まで近づいたら回り込みを始める
+const RAMP_FOOT_AHEAD := 0.8      # 足元の何m手前を回るか
 const BUMPER_AVOID_LOOKAHEAD := 7.0
 const BUMPER_AVOID_RADIUS := 4.5
 const BUMPER_AVOID_WEIGHT := 1.5
@@ -140,6 +145,77 @@ static func boost_assist(pos: Vector3, dir: Vector3, goal: Vector3) -> Vector3:
 		var pull := (1.0 - pad_dist / BOOST_SEEK_RANGE) * BOOST_SEEK_WEIGHT
 		steer += to_pad.normalized() * pull
 	return steer.normalized() if steer.length_squared() > 0.01 else forward
+
+
+## 経路がスロープの横腹を通るなら、代わりに向かう点（足元の角）を返す。通らなければ Vector3.INF。
+## ナビメッシュは agent_max_climb(0.3m) までの段差を登れるとみなし、最短経路として
+## 足元寄りの横腹のうちいちばん奥（＝いちばん高い所）を通る。CPU の体はそこを登れず、
+## 押し続けたまま鬼に捕まっていた（KAN-108）。
+## 次の1点だけでなく先まで見るのは、横腹の手前の点が「床の上」にあり、そこへ着くたびに
+## 引き返すのを繰り返すため。経路の途中に横腹があるうちは、足元を回りきるまで続ける
+static func ramp_detour(pos: Vector3, path: PackedVector3Array, index: int) -> Vector3:
+	for r in _ramps():
+		var rel: Vector3 = pos - r.foot
+		var along: float = rel.dot(r.up)
+		var across: float = rel.dot(r.side)
+		var half := WorldBuilder.RAMP_WIDTH * 0.5
+		if rel.y > 0.6 or along > r.run or along < -RAMP_FOOT_AHEAD * 2.0 \
+				or absf(across) < half or absf(across) > half + RAMP_SIDE_RANGE:
+			continue
+		if not _enters_ramp_side(r, along, across, path, index):
+			continue
+		var s := signf(across)
+		# まず縁の外を足元の手前まで下り、そこから内側へ入る（斜めに入ると横腹に当たる）
+		var lane := half + 0.6 if along > -RAMP_FOOT_AHEAD * 0.5 else half - 1.0
+		return r.foot - r.up * RAMP_FOOT_AHEAD + r.side * s * lane
+	return Vector3.INF
+
+
+## 経路が最初に縁を越えて内側へ入る所が、登れない高さの横腹か
+static func _enters_ramp_side(r: Dictionary, along: float, across: float,
+		path: PackedVector3Array, index: int) -> bool:
+	var half := WorldBuilder.RAMP_WIDTH * 0.5
+	for i in range(index, mini(index + RAMP_LOOKAHEAD, path.size())):
+		var rel: Vector3 = path[i] - r.foot
+		var a: float = rel.dot(r.up)
+		var c: float = rel.dot(r.side)
+		if absf(c) < half:
+			var t := (absf(across) - half) / maxf(absf(across) - absf(c), 0.001)
+			var at := lerpf(along, a, t)
+			return at < r.run and at * r.rise / r.run > RAMP_STEP
+		along = a
+		across = c
+	return false
+
+
+static var _ramp_table: Array[Dictionary] = []
+
+
+## 実際に架かっているスロープ。world_builder.gd の _ramp と同じ式で、
+## foot = 低い側の足元の中央 / up = 登る向き / side = 横向き / run = 水平の長さ / rise = 高低差
+static func _ramps() -> Array[Dictionary]:
+	if not _ramp_table.is_empty():
+		return _ramp_table
+	for along_x in [true, false]:
+		for pair in (WorldData.RAMP_PAIRS_X if along_x else WorldData.RAMP_PAIRS_Z):
+			var ya: float = WorldData.ZONE_GROUND[pair[0]]
+			var yb: float = WorldData.ZONE_GROUND[pair[1]]
+			var rise := absf(yb - ya)
+			if rise < 0.05 or WorldBuilder._has_slide(pair[0], pair[1]):
+				continue
+			var run := maxf(WorldBuilder.RAMP_MIN_RUN, rise * WorldBuilder.RAMP_RUN_PER_RISE)
+			var dir := -1.0 if ya < yb else 1.0
+			var edge := WorldData.BAND * (-1.0 if _low_side_index(pair[0], along_x) == 0 else 1.0)
+			var start := edge + dir * WorldBuilder.SEAM_OVERLAP
+			var across: float = WorldData.AXIS_CENTER[
+				WorldData.ZONE_ROW[pair[0]] if along_x else WorldData.ZONE_COL[pair[0]]]
+			var axis := Vector3.RIGHT if along_x else Vector3.BACK
+			var side := Vector3.BACK if along_x else Vector3.RIGHT
+			_ramp_table.append({
+				"name": "%d-%d" % [pair[0], pair[1]],
+				"foot": axis * (start + dir * run) + side * across + Vector3.UP * minf(ya, yb),
+				"up": axis * -dir, "side": side, "run": run, "rise": rise})
+	return _ramp_table
 
 
 static func avoid_bumpers(pos: Vector3, dir: Vector3, tree: SceneTree) -> Vector3:
