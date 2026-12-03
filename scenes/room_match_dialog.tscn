@@ -111,6 +111,10 @@ icon_margin = 8
 layout_mode = 2
 tooltip_text = "表示するレート帯を絞り込みます"
 
+[node name="ModeFilter" type="OptionButton" parent="Panel/VBox/TabContainer/LobbyList/TopRow"]
+layout_mode = 2
+tooltip_text = "さがす部屋のモード（おまかせマッチもこのモードで探します）"
+
 [node name="Spacer" type="Control" parent="Panel/VBox/TabContainer/LobbyList/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -187,6 +191,18 @@ layout_mode = 2
 min_value = 2.0
 max_value = 16.0
 value = 8.0
+
+[node name="ModeRow" type="HBoxContainer" parent="Panel/VBox/TabContainer/CreateRoom"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Panel/VBox/TabContainer/CreateRoom/ModeRow"]
+custom_minimum_size = Vector2(120, 0)
+layout_mode = 2
+text = "モード:"
+
+[node name="ModeOption" type="OptionButton" parent="Panel/VBox/TabContainer/CreateRoom/ModeRow"]
+layout_mode = 2
 
 [node name="TierRow" type="HBoxContainer" parent="Panel/VBox/TabContainer/CreateRoom"]
 layout_mode = 2

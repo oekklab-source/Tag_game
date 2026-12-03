@@ -49,8 +49,10 @@ function run(cmd, args, cwd) {
 }
 
 function kvGet(key) {
-	const r = spawnSync("npx", ["wrangler", "kv", "key", "get", key, "--binding", "FRIEND_KV", "--text", ...local],
-		{ cwd: FRIEND_DIR, encoding: "utf8", shell: isWin });
+	// キーに表示名(& を含む)が入るので shell を通さない
+	const wranglerJs = join(FRIEND_DIR, "node_modules", "wrangler", "bin", "wrangler.js");
+	const r = spawnSync(process.execPath, [wranglerJs, "kv", "key", "get", key, "--binding", "FRIEND_KV", "--text", ...local],
+		{ cwd: FRIEND_DIR, encoding: "utf8" });
 	const v = (r.stdout ?? "").replace(/\r?\n$/, "");
 	if (r.status !== 0 || v === "Value not found") return null;
 	return v;
@@ -69,18 +71,18 @@ try {
 	const stats = (r) => JSON.stringify({ rating: r, matches_played: 3, runner_wins: 1, hunter_wins: 1, highest_rating: r,
 		costume_id: "0", costume_colors: [], hat_id: "", updated_at: 1 });
 	const kv = [
-		[`puid:${A}`, JSON.stringify({ display_name: "TestSame", code: "AAAA2222" })],
+		[`puid:${A}`, JSON.stringify({ display_name: "Test&Same", code: "AAAA2222" })],
 		[`puid:${B}`, JSON.stringify({ display_name: "TestB", code: "BBBB3333" })],
-		[`puid:${C}`, JSON.stringify({ display_name: "TestSame", code: "CCCC4444" })],
+		[`puid:${C}`, JSON.stringify({ display_name: "Test&Same", code: "CCCC4444" })],
 		["code:AAAA2222", A], ["code:BBBB3333", B], ["code:CCCC4444", C],
-		["name:TestSame", JSON.stringify([{ puid: A, code: "AAAA2222" }, { puid: C, code: "CCCC4444" }])],
+		["name:Test&Same", JSON.stringify([{ puid: A, code: "AAAA2222" }, { puid: C, code: "CCCC4444" }])],
 		["name:TestB", JSON.stringify([{ puid: B, code: "BBBB3333" }])],
 		[`stats:${A}`, stats(1600)], [`stats:${B}`, stats(1500)],
 		[`presence:${A}`, JSON.stringify({ last_seen: 1, heartbeat_day: DAY, heartbeat_count: 1 })],
 		[`friends:${A}`, JSON.stringify([{ puid: B, name: "TestB" }])],
-		[`friends:${B}`, JSON.stringify([{ puid: A, name: "TestSame" }])],
-		[`requests:${C}`, JSON.stringify([{ request_id: "r1", from_puid: A, from_name: "TestSame", created_at: 1 }])],
-		[`requests:${A}`, JSON.stringify([{ request_id: "r2", from_puid: C, from_name: "TestSame", created_at: 1 }])],
+		[`friends:${B}`, JSON.stringify([{ puid: A, name: "Test&Same" }])],
+		[`requests:${C}`, JSON.stringify([{ request_id: "r1", from_puid: A, from_name: "Test&Same", created_at: 1 }])],
+		[`requests:${A}`, JSON.stringify([{ request_id: "r2", from_puid: C, from_name: "Test&Same", created_at: 1 }])],
 		[`rlsync:${A}:${DAY}`, "3"], [`rlsearch:${A}:${DAY}`, "1"], [`rlsync:${B}:${DAY}`, "2"],
 	];
 	const bulk = join(work, "bulk.json");
@@ -118,7 +120,7 @@ try {
 	}
 	check(kvGet(`friends:${B}`) === "[]", "B のフレンド一覧から A が抜けた");
 	check(kvGet(`requests:${C}`) === "[]", "C の申請箱から A の申請が抜けた");
-	check(JSON.parse(kvGet("name:TestSame")).map((e) => e.puid).join() === C, "同名の C は名前の索引に残った");
+	check(JSON.parse(kvGet("name:Test&Same")).map((e) => e.puid).join() === C, "同名の C は名前の索引に残った");
 	check(kvGet(`puid:${B}`) !== null && kvGet(`stats:${B}`) !== null && kvGet(`rlsync:${B}:${DAY}`) !== null,
 		"B の記録はそのまま");
 	check(kvGet(`puid:${C}`) !== null && kvGet("code:CCCC4444") === C, "C の記録はそのまま");

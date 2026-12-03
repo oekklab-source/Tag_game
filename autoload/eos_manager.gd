@@ -228,6 +228,8 @@ func create_lobby(lobby_type: int = 0, max_members: int = 8, lobby_name: String 
 		lobby.add_attribute("host_rating", str(ProfileManager.rating))
 		lobby.add_attribute("tier", String(RankingManager.tier_id(ProfileManager.rating)))
 		lobby.add_attribute("tier_lock", "1" if GameManager.tier_lock_enabled else "0")
+		# 部屋のモード。属性の無い(この属性より前の)ロビーは classic とみなす
+		lobby.add_attribute("mode", "reverse" if NetworkManager.eos_lobby_reverse_tag else "classic")
 		# ここでNetworkManager.public_addressをそのまま書かない。start_host()はこの
 		# 関数の呼び出し元(lobby_created経由)より後に走るため、まだ前回ホストした時の
 		# 値(古いトンネルのホスト名やLAN IP)が残っている可能性があり、それを新しい
@@ -281,6 +283,8 @@ func request_lobby_list() -> void:
 				"host_rating": 1950, "tier": "diamond", "tier_lock": true},
 			{"id": "mock-1003", "name": tr("まったり部屋"), "members": 1, "max_members": 8,
 				"host_rating": 1500, "tier": "gold", "tier_lock": false},
+			{"id": "mock-1004", "name": tr("Reverse Tag で遊ぼう"), "members": 3, "max_members": 8,
+				"host_rating": 1500, "tier": "gold", "tier_lock": false, "reverse_tag": true},
 		]
 		lobby_match_list.emit(mock_lobbies)
 
@@ -325,6 +329,7 @@ func _request_lobby_list_worker(state: Dictionary, watchdog_pid: int) -> void:
 			"host_rating": host_rating,
 			"tier": tier_val,
 			"tier_lock": tier_lock_val,
+			"reverse_tag": String(_get_lobby_attr_ci(lobby, "mode").get("value", "classic")) == "reverse",
 		})
 	lobby_match_list.emit(lobbies)
 

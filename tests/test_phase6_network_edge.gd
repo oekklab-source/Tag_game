@@ -25,6 +25,7 @@ func _ready() -> void:
 	await _test_version_mismatch()
 	await _test_tunnel_launch_failed()
 	_test_tunnel_failure_notes()
+	await _test_tunnel_note_in_room_match()
 
 	print("==================================================")
 	print("Phase 6 結果: PASS=%d, FAIL=%d" % [passed_count, failed_count])
@@ -128,7 +129,7 @@ func _test_tunnel_failure_notes() -> void:
 	print("\n--- [5] トンネル失敗時の案内文 ---")
 	var LobbyPanel: GDScript = load("res://scenes/hud/lobby_panel.gd")
 	var notes := {}
-	for r in ["not_found", "launch_failed", "exited", "timeout", "unknown_reason"]:
+	for r in ["not_found", "launch_failed", "exited", "rate_limited", "timeout", "unknown_reason"]:
 		notes[r] = LobbyPanel.tunnel_failure_note(r, true)
 	var editor_not_found: String = LobbyPanel.tunnel_failure_note("not_found", false)
 
@@ -136,7 +137,7 @@ func _test_tunnel_failure_notes() -> void:
 	for r in notes:
 		distinct[notes[r]] = true
 	distinct[editor_not_found] = true
-	_assert(distinct.size() == 6, "理由ごと・配布版/エディタで別の案内になる (%d 種類)" % distinct.size())
+	_assert(distinct.size() == 7, "理由ごと・配布版/エディタで別の案内になる (%d 種類)" % distinct.size())
 	_assert(notes["not_found"].contains("cloudflared.exe") and notes["not_found"].contains("フォルダ"),
 		"配布版の not_found はフォルダの cloudflared.exe を案内する")
 	_assert(editor_not_found.contains("winget"), "エディタ実行の not_found は winget での入れ方を案内する")
@@ -144,6 +145,7 @@ func _test_tunnel_failure_notes() -> void:
 		_assert(notes[r].contains("同じLAN内の相手は参加できます"), "%s の案内に LAN 内なら参加できることが入っている" % r)
 	for r in ["exited", "timeout", "unknown_reason"]:
 		_assert(notes[r].contains("部屋を作り直して"), "%s の案内に「部屋を作り直す」が入っている" % r)
+	_assert(notes["rate_limited"].contains("時間を空けて"), "rate_limited の案内は時間を空けるよう伝える")
 
 	# 英語でも訳が当たること（en.po の msgid と一字一句合っていないと原文のまま出る）
 	var saved_locale := TranslationServer.get_locale()
@@ -152,6 +154,38 @@ func _test_tunnel_failure_notes() -> void:
 		var en: String = LobbyPanel.tunnel_failure_note(r, true)
 		_assert(en.begins_with("* "), "%s の英訳が当たる (実際: %s)" % [r, en.left(40)])
 	TranslationServer.set_locale(saved_locale)
+
+
+## 6. ルームマッチでは招待リンクの欄が隠れるので、トンネル失敗の注記は status_sub に出すこと。
+## ここに出ないと、ホストは LAN の外から入れない部屋に気付けない
+func _test_tunnel_note_in_room_match() -> void:
+	print("\n--- [6] ルームマッチでのトンネル失敗の表示 ---")
+	GameManager.reset()
+	var saved_matched: bool = NetworkManager.matched_via_eos_lobby
+	var saved_available: bool = EosManager.is_eos_available
+	var hud: CanvasLayer = load("res://scenes/hud.tscn").instantiate()
+	add_child(hud)
+	await get_tree().process_frame
+	var panel: Node = hud.get_node("Lobby")
+	var status: Label = panel.get_node("Box/Col/StatusSub")
+
+	NetworkManager.matched_via_eos_lobby = true
+	EosManager.is_eos_available = true
+	panel.update_lobby(false)
+	_assert(not status.visible, "トンネルに問題が無ければ注記は出ない")
+
+	NetworkManager.tunnel_failed.emit("rate_limited")
+	panel.update_lobby(false)
+	_assert(status.visible and status.text == panel.tunnel_failure_note("rate_limited", OS.has_feature("template")),
+		"ルームマッチのホストにトンネル失敗の注記が出る (実際: %s)" % status.text.left(30))
+
+	NetworkManager.public_address_ready.emit("example.trycloudflare.com")
+	panel.update_lobby(false)
+	_assert(not status.visible, "あとからトンネルが確立したら注記は消える")
+
+	NetworkManager.matched_via_eos_lobby = saved_matched
+	EosManager.is_eos_available = saved_available
+	hud.queue_free()
 
 # --- 実セーブ(user://profile.json / settings.json)とクラウドセーブの保護 ---
 # ラウンドを回さないテストでも、EOS にログインできる環境では起動時のクラウドセーブ同期が
