@@ -44,8 +44,10 @@ PC がホスト（WebSocket サーバ）、Web ブラウザがクライアント
 
 ### Reverse Tag（4対4・攻守入れ替え）
 
-準備中にホストがロビーで切り替えるもう1つのモード。**レート対象外**で、EOS ロビー経由の
-レーティング戦では選べない（実装は [autoload/game/team_mode.gd](autoload/game/team_mode.gd)）。
+もう1つのモード。**レート対象外**（実装は [autoload/game/team_mode.gd](autoload/game/team_mode.gd)）。
+招待リンク／IP直結の部屋では、準備中にホストがロビーで切り替える。EOS マッチング（部屋さがし・
+部屋をつくる・おまかせマッチ）では**部屋を作るときに選び、部屋ごとに固定**する
+（「EOS ロビーによる自動マッチメイキング」節の「部屋のモード」）。
 
 - **チームA と チームB の4対4**。人間が足りない分は**両チームとも CPU で埋める**（ソロでも遊べる）。
   チームは準備中に `R` で希望（おまかせ → A → B）を出し、ホストは名簿の行で付け替えられる。
@@ -1317,7 +1319,7 @@ butler status <ユーザー名>/<プロジェクト>:windows
 | 版数 | 実体 | 上げるタイミング |
 |---|---|---|
 | `PROTOCOL_VERSION` | [autoload/game_manager.gd](autoload/game_manager.gd) の定数（現在13）。ロビー画面の `v13` 表示、タイトル画面右下の `（通信 v13）` | RPC の名前・引数・ノードパスを変えたときだけ（`### 通信の版数` 参照） |
-| `application/config/version` | `project.godot`（現在 `0.1.0`）。タイトル画面右下の `Ver 0.1.0`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
+| `application/config/version` | `project.godot`（現在 `0.9.0`）。タイトル画面右下の `Ver 0.9.0`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
 
 見た目の修正だけをリリースしても `PROTOCOL_VERSION` は変える必要が無く、
 逆に RPC を変えていないのにストア更新のたびに `PROTOCOL_VERSION` を上げる必要も無い。
@@ -1417,6 +1419,26 @@ A-4（クリーンな PC での確認）を済ませること。特に A-2 を�
               |
               `--- 参加者はそこへ ws:// / wss:// で接続（従来と同じ経路）
 ```
+
+### 部屋のモード（通常 / Reverse Tag）
+
+EOS ロビーの部屋は **通常（レーティング戦）** か **Reverse Tag（レート対象外）** のどちらかで、
+作成時に選んだモードをロビー属性 `mode`（`classic` / `reverse`）に載せて**部屋ごとに固定**する
+（[eos_manager.gd](autoload/eos_manager.gd) の `create_lobby()`）。ロビー内でホストが切り替えられないのは、
+部屋さがしの一覧に出たモードと実際に遊ぶモードを食い違わせないため。
+
+- 「部屋をさがす」上段のモード欄で、一覧とおまかせマッチの対象を選ぶ（絞り込みはクライアント側。
+  EOS の検索条件は `game` / `version` のまま。`mode` 属性の無いロビーは `classic` 扱い）。
+- Reverse Tag の部屋はレートと無関係なので、レート帯の絞り込み・「同じレート帯のみ」は使えない。
+  おまかせマッチは満員でない Reverse Tag の部屋のうち人数が最も多い部屋を選び、無ければ Reverse Tag の部屋を作る
+  （[room_match_dialog.gd](scenes/room_match_dialog.gd) の `pick_quick_match_lobby()`）。
+- 部屋のモードは `NetworkManager.eos_lobby_reverse_tag` に持ち、ホストは [world.gd](scenes/world.gd) の起動時に
+  これを見て Reverse Tag を入れる。ホスト引き継ぎでは `GameManager.reset()` がモードを消すので、新ホストも
+  同じ経路で入れ直す（ラウンドは準備中から。Reverse Tag は進行中ラウンドの再開対象外）。
+  [team_mode.gd](autoload/game/team_mode.gd) の `set_enabled()` は、部屋の属性と違うモードへの切り替えを拒む。
+- レートは `round_is_ranked`（Reverse Tag 中は常に false）で決まるので、Reverse Tag の部屋では
+  勝敗・切断ペナルティともレートに反映されない。それ以外（招待リンク非表示・キック不可など）は通常の EOS 部屋と同じ。
+- RPC は変えていない（ロビー属性の追加だけ）ので `PROTOCOL_VERSION` は据え置き。
 
 ### 使うために必要な準備
 
@@ -1720,6 +1742,8 @@ tests/cpu_escape.tscn         CPU 逃走者の判断（温存・ダッシュ・�
 tests/cpu_ramp.tscn           CPU 逃走者がスロープの横で止まらず登れるかの検証（全スロープ）
 tests/reverse_tag.tscn        Reverse Tag の進行（4対4・幽霊化と得点・バナナで復活・入れ替え・全滅/得点/引き分け・
                               離脱の穴埋め・旧モードへ戻せること）の検証
+tests/test_reverse_tag_lobby.tscn  EOS ロビーの Reverse Tag の部屋（おまかせマッチの選び方・一覧のモード絞り込み・
+                              ホスト起動時のモード適用・部屋の属性と違うモードへ切り替えられないこと）の検証
 tests/net_reverse_tag.tscn    2ピアで Reverse Tag（チーム希望・CPU の複製・幽霊とバナナ復活・入れ替え・全滅・
                               抜けた人の穴埋め。引数 late で途中参加）を検証
 .github/workflows/            push で Web ビルド -> web-build ブランチへ force push

@@ -57,6 +57,10 @@ func _ready() -> void:
 		# ⑨ホストマイグレーション中でなければ無害(no-op)。マイグレーション中なら
 		# 新ホストとしてのシーン起動が完了したのでオーバーレイを閉じる
 		NetworkManager.finish_migration_if_active()
+		# EOSロビーの Reverse Tag の部屋。最初のホストも引き継ぎ後の新ホストもここで入れる
+		# (引き継ぎでは GameManager.reset() がモードを消している)。後から来た人には sync_to_peer() が届ける
+		if NetworkManager.matched_via_eos_lobby and NetworkManager.eos_lobby_reverse_tag:
+			GameManager.team.set_enabled(true)
 		# ⑨引き継ぎ前のラウンドがあれば、生存者の再接続を待って再開する(無ければno-op)
 		GameManager.begin_resume_if_pending()
 	else:
