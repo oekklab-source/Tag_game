@@ -26,6 +26,7 @@ func _ready() -> void:
 	await _test_tunnel_launch_failed()
 	_test_tunnel_failure_notes()
 	await _test_tunnel_note_in_room_match()
+	_test_tunnel_rate_limited_retry()
 
 	print("==================================================")
 	print("Phase 6 結果: PASS=%d, FAIL=%d" % [passed_count, failed_count])
@@ -174,6 +175,17 @@ func _test_tunnel_note_in_room_match() -> void:
 	panel.update_lobby(false)
 	_assert(not status.visible, "トンネルに問題が無ければ注記は出ない")
 
+	# KAN-105: 張り直しを待っている間も、ルームマッチのホストに「やり直している」ことが見える
+	NetworkManager.tunnel_retry_scheduled.emit(30.0, 1, 4)
+	panel.update_lobby(false)
+	_assert(status.visible and status.text == panel.tunnel_retry_note(1, 4) and status.text.contains("1/4"),
+		"張り直しの待ちの間は、やり直している注記が出る (実際: %s)" % status.text.left(40))
+	var saved_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("en")
+	var en_retry: String = panel.tunnel_retry_note(2, 4)
+	_assert(en_retry.begins_with("* ") and en_retry.contains("2/4"), "張り直しの注記の英訳が当たる (実際: %s)" % en_retry.left(40))
+	TranslationServer.set_locale(saved_locale)
+
 	NetworkManager.tunnel_failed.emit("rate_limited")
 	panel.update_lobby(false)
 	_assert(status.visible and status.text == panel.tunnel_failure_note("rate_limited", OS.has_feature("template")),
@@ -186,6 +198,99 @@ func _test_tunnel_note_in_room_match() -> void:
 	NetworkManager.matched_via_eos_lobby = saved_matched
 	EosManager.is_eos_available = saved_available
 	hud.queue_free()
+
+
+## 7. Cloudflare が quick tunnel の発行を 429 で断ったら、部屋を開いたまま 30・60・120・240 秒の間を空けて
+## 張り直し、使い切ったら rate_limited として知らせること。部屋を抜けたら張り直しを取り消すこと（KAN-105）。
+## headless では _launch_tunnel() 自体が走らないので、ポーリングと張り直しのタイマーの1回分を直接呼ぶ
+func _test_tunnel_rate_limited_retry() -> void:
+	print("\n--- [7] 429 で断られたトンネルの張り直し ---")
+	var failures: Array[String] = []
+	var retries: Array = []
+	var on_failed := func(r: String) -> void: failures.append(r)
+	var on_retry := func(d: float, a: int, m: int) -> void: retries.append([d, a, m])
+	NetworkManager.tunnel_failed.connect(on_failed)
+	NetworkManager.tunnel_retry_scheduled.connect(on_retry)
+	var saved_pid: int = NetworkManager._tunnel_pid
+	var saved_mode = NetworkManager.mode
+	var saved_addr: String = NetworkManager.public_address
+	NetworkManager._tunnel_pid = -1
+	NetworkManager._stop_tunnel()
+	NetworkManager.mode = NetworkManager.Mode.HOST
+	NetworkManager._remove_user_file(NetworkManager.TUNNEL_HOST_FILE)
+	var write_error := func(code: String) -> void:
+		var f := FileAccess.open(NetworkManager.TUNNEL_ERROR_FILE, FileAccess.WRITE)
+		f.store_string("%s\nERR Error unmarshaling QuickTunnel response: status 429" % code)
+		f.close()
+
+	# (a) 4回までは失敗を知らせず、倍々の間を空けて張り直す
+	var expected := [30.0, 60.0, 120.0, 240.0]
+	for i in expected.size():
+		write_error.call("rate_limited")
+		NetworkManager._tunnel_pid = -1  # 断られた serve.ps1 はもう終わっている
+		NetworkManager._on_tunnel_poll_tick()
+		var timer: Timer = NetworkManager._tunnel_retry_timer
+		_assert(failures.is_empty() and retries.size() == i + 1 and retries[i] == [expected[i], i + 1, 4],
+			"%d 回目の 429 -> %d 秒後に張り直す予定 (失敗: %s, 予定: %s)" % [i + 1, int(expected[i]), failures, retries.back() if not retries.is_empty() else null])
+		_assert(timer != null and not timer.is_stopped() and is_equal_approx(timer.wait_time, expected[i]),
+			"%d 回目: 張り直しのタイマーが %d 秒で動いている" % [i + 1, int(expected[i])])
+		NetworkManager._remove_user_file(NetworkManager.TUNNEL_ERROR_FILE)
+		NetworkManager._on_tunnel_retry_timeout()
+		_assert(NetworkManager._tunnel_retry_timer == null, "%d 回目: 張り直した後はタイマーが残らない" % [i + 1])
+
+	# (b) 使い切ったら、従来どおり rate_limited として知らせる（「時間を空けて作り直して」の案内になる）
+	write_error.call("rate_limited")
+	NetworkManager._on_tunnel_poll_tick()
+	_assert(failures == ["rate_limited"] and retries.size() == 4,
+		"5 回目の 429 -> 張り直さずに rate_limited を知らせる (失敗: %s, 予定 %d 件)" % [failures, retries.size()])
+	_assert(NetworkManager._tunnel_retry_timer == null, "使い切った後は張り直しの予定が無い")
+	NetworkManager._remove_user_file(NetworkManager.TUNNEL_ERROR_FILE)
+
+	# (c) 429 以外は待っても直らないので、張り直さずにすぐ知らせる
+	NetworkManager._stop_tunnel()
+	failures.clear()
+	retries.clear()
+	write_error.call("exited")
+	NetworkManager._on_tunnel_poll_tick()
+	_assert(failures == ["exited"] and retries.is_empty(), "exited は張り直さずにすぐ知らせる (失敗: %s)" % [failures])
+	NetworkManager._remove_user_file(NetworkManager.TUNNEL_ERROR_FILE)
+
+	# (d) 部屋を抜けたら（leave() は _stop_tunnel() を呼ぶ）張り直しの待ちが消え、回数も戻る
+	failures.clear()
+	retries.clear()
+	write_error.call("rate_limited")
+	NetworkManager._on_tunnel_poll_tick()
+	_assert(NetworkManager._tunnel_retry_timer != null, "429 のあと張り直しを待っている")
+	NetworkManager._stop_tunnel()
+	_assert(NetworkManager._tunnel_retry_timer == null and NetworkManager._tunnel_retry_count == 0,
+		"部屋を畳むと張り直しの待ちが消え、回数も戻る")
+	NetworkManager._remove_user_file(NetworkManager.TUNNEL_ERROR_FILE)
+
+	# (e) タイマーと部屋を抜けるのがすれ違っても、ホストでなければ張り直さない
+	NetworkManager._tunnel_retry_count = 1
+	NetworkManager.mode = NetworkManager.Mode.NONE
+	NetworkManager._on_tunnel_retry_timeout()
+	_assert(NetworkManager._tunnel_retry_count == 0 and NetworkManager._tunnel_retry_timer == null,
+		"ホストでなくなっていたら張り直さず、回数を戻す")
+
+	# (f) 張り直しが通ってホスト名が来たら、次に断られたときはまた 30 秒から始める
+	NetworkManager.mode = NetworkManager.Mode.HOST
+	NetworkManager._tunnel_retry_count = 3
+	var f := FileAccess.open(NetworkManager.TUNNEL_HOST_FILE, FileAccess.WRITE)
+	f.store_string("example.trycloudflare.com")
+	f.close()
+	NetworkManager._on_tunnel_poll_tick()
+	_assert(NetworkManager._tunnel_retry_count == 0 and NetworkManager.public_address == "example.trycloudflare.com",
+		"張り直しが通ったら回数を戻し、ホスト名を招待先にする")
+	NetworkManager._remove_user_file(NetworkManager.TUNNEL_HOST_FILE)
+
+	NetworkManager.tunnel_failed.disconnect(on_failed)
+	NetworkManager.tunnel_retry_scheduled.disconnect(on_retry)
+	NetworkManager._stop_tunnel()
+	NetworkManager._tunnel_pid = saved_pid
+	NetworkManager._tunnel_poll_elapsed = 0.0
+	NetworkManager.mode = saved_mode
+	NetworkManager.public_address = saved_addr
 
 # --- 実セーブ(user://profile.json / settings.json)とクラウドセーブの保護 ---
 # ラウンドを回さないテストでも、EOS にログインできる環境では起動時のクラウドセーブ同期が

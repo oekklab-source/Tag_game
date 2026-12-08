@@ -107,6 +107,7 @@ func _ready() -> void:
 	# シグナルを取りこぼすため、下の即時チェックで補う
 	NetworkManager.public_address_ready.connect(_on_public_address_ready)
 	NetworkManager.tunnel_failed.connect(_on_tunnel_failed)
+	NetworkManager.tunnel_retry_scheduled.connect(_on_tunnel_retry_scheduled)
 	# この"v"は通信プロトコル版数(PROTOCOL_VERSION)。ストア版数(application/config/version)ではない
 	version_label.text = "v%d" % GameManager.PROTOCOL_VERSION
 	if not NetworkManager.public_address.is_empty():
@@ -175,6 +176,20 @@ func _on_public_address_ready(addr: String) -> void:
 func _on_tunnel_failed(reason: String) -> void:
 	_tunnel_note = tunnel_failure_note(reason, OS.has_feature("template"))
 	_refresh_invite_label()
+
+
+## KAN-105: Cloudflare に断られて張り直しを待っている間の注記。張り直しが通れば
+## _on_public_address_ready() がホスト名を受けてこの注記を外す。ルームマッチでは
+## update_lobby() が同じ _tunnel_note を status_sub に出す
+func _on_tunnel_retry_scheduled(_delay_sec: float, attempt: int, max_attempts: int) -> void:
+	_tunnel_note = tunnel_retry_note(attempt, max_attempts)
+	_refresh_invite_label()
+
+
+## 待ちの秒数は書かない。注記は書き換えないので、秒数を出すとすぐに実際とずれる
+static func tunnel_retry_note(attempt: int, max_attempts: int) -> String:
+	return TranslationServer.translate("※Cloudflare がトンネルの発行を一時的に断っています。部屋はこのままで、自動でやり直しています（%d/%d 回目）。同じLAN内の相手は今も参加できます") \
+		% [attempt, max_attempts]
 
 
 ## KAN-40: 張れなかった理由ごとに「プレイヤーが次に何をすればよいか」まで書く。
