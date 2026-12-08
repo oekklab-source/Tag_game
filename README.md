@@ -1147,8 +1147,13 @@ python -m http.server 8123 --directory export/web
    手動で `pwsh tools/serve.ps1` を実行する必要は無い。Windows デスクトップ版限定で、
    cloudflared が無い・途中で落ちた等で張れなかったときは、ロビーパネルの招待リンクの下に
    注記が出るだけでゲーム側は止まらない（LAN 内の相手はそのまま参加できる）。
-   注記は理由（`not_found` / `launch_failed` / `exited` / `timeout`）ごとに、プレイヤーが次に
+   注記は理由（`not_found` / `launch_failed` / `exited` / `rate_limited` / `timeout`）ごとに、プレイヤーが次に
    何をすればよいかまで書く（[lobby_panel.gd](scenes/hud/lobby_panel.gd) の `tunnel_failure_note()`、KAN-40）。
+   ただし `rate_limited`（Cloudflare が quick tunnel の発行を 429 で一時的に断った）だけは待てば通ることが
+   多いので、すぐには失敗にせず、部屋を開いたまま 30・60・120・240 秒の間を空けて張り直す
+   （`TUNNEL_RETRY_DELAYS`、KAN-105）。待っている間はロビーに「自動でやり直しています（n/4 回目）」を出し、
+   通ればホスト名が来て注記が消え、EOS ロビーの `host_addr` も更新される。使い切ったら「時間を空けて
+   作り直して」の注記になる。部屋を抜けると張り直しの待ちは取り消す。
    配布版は exe の隣に `cloudflared.exe` を同梱しているので、`not_found` は「フォルダごと展開し直す／
    ウイルス対策ソフトの隔離を確かめる」、エディタ実行では「winget で入れる」と案内を分けている。
    ゲーム終了時の後始末は、同梱版でも PATH 版でも同じ PID ファイル経路で cloudflared を止める

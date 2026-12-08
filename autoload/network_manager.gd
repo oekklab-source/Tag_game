@@ -49,6 +49,11 @@ const TUNNEL_PID_FILE := "user://tunnel_cloudflared.pid"
 const TUNNEL_ERROR_FILE := "user://tunnel_error.txt"
 const TUNNEL_POLL_INTERVAL := 1.0
 const TUNNEL_POLL_TIMEOUT := 30.0
+## KAN-105: Cloudflare が quick tunnel の発行を 429 で断ったときに、部屋を開いたまま張り直すまでの待ち（秒）。
+## 断りは一時的なことが多い（2026-11-29 は 21:09〜21:26 が 429、21:57 は成功）。以前はホストが部屋を
+## 作り直すしかなかった。間を倍々に空けるのは、断られている最中に発行を叩き続けて長引かせないため。
+## 使い切ったら従来どおり tunnel_failed("rate_limited") で「時間を空けて作り直して」と案内する
+const TUNNEL_RETRY_DELAYS: Array[float] = [30.0, 60.0, 120.0, 240.0]
 ## 招待リンク配布用のページ(tools/serve.ps1が案内するURLと同じ)
 const PAGES_URL := "https://oekklab-source.github.io/Tag_game"
 
@@ -82,6 +87,10 @@ signal public_address_ready(addr: String)
 ## / "launch_failed"（serve.ps1 自体が走らなかった。実行ポリシーで拒否された等）
 ## / "rate_limited"（Cloudflare が quick tunnel の発行を 429 で断った）
 signal tunnel_failed(reason: String)
+## KAN-105: rate_limited を受けて、delay_sec 秒後にトンネルを張り直す予定を立てた。
+## attempt は何回目の張り直しか（1 始まり）、max_attempts は張り直しの上限回数。
+## 張り直しが成功すれば public_address_ready がホスト名で来る。使い切れば tunnel_failed("rate_limited") が来る
+signal tunnel_retry_scheduled(delay_sec: float, attempt: int, max_attempts: int)
 ## URL の ?s= による自動参加は1回だけ。接続失敗時は leave() が title.tscn へ戻すので、
 ## ガードが無いと同じアドレスへ無限に再接続しに行く
 var auto_join_done := false
@@ -102,6 +111,10 @@ var eos_lobby_reverse_tag := false
 var _tunnel_pid := -1
 var _tunnel_poll_timer: Timer = null
 var _tunnel_poll_elapsed := 0.0
+## KAN-105: rate_limited での張り直しを何回したか（TUNNEL_RETRY_DELAYS の添字）と、その待ちのタイマー。
+## 部屋を抜けたら _stop_tunnel() が両方を片付ける（抜けた後に張り直して公開トンネルを残さないため）
+var _tunnel_retry_count := 0
+var _tunnel_retry_timer: Timer = null
 
 ## ⑨EOSロビー経由の対戦中、ホストが落ちた際に生存者だけでゲームを続けるための状態機械。
 ## 対象はEOSロビー経由のみ(DirectConnectはロビーを持たないため対象外、matched_via_eos_lobby参照)
@@ -375,6 +388,9 @@ func _launch_tunnel() -> void:
 ## cloudflared が孤児として残る（serve.ps1 の finally も TerminateProcess では走らない）
 func _stop_tunnel() -> void:
 	_stop_tunnel_poll()
+	# 張り直しの待ちは、まだ PowerShell が居ない（_tunnel_pid == -1）間にも走っているので、下の早期 return より前に消す
+	_cancel_tunnel_retry()
+	_tunnel_retry_count = 0
 	if _tunnel_pid == -1:
 		return
 	if OS.is_process_running(_tunnel_pid):
@@ -454,6 +470,7 @@ func _on_tunnel_poll_tick() -> void:
 	var host := _read_user_file(TUNNEL_HOST_FILE)
 	if not host.is_empty():
 		public_address = host
+		_tunnel_retry_count = 0
 		public_address_ready.emit(public_address)
 		_stop_tunnel_poll()
 		return
@@ -462,8 +479,13 @@ func _on_tunnel_poll_tick() -> void:
 	if not err.is_empty():
 		var reason := err.get_slice("\n", 0).strip_edges()
 		push_warning("[NetworkManager] トンネルを張れませんでした: %s" % err)
-		tunnel_failed.emit(reason)
 		_stop_tunnel_poll()
+		# 429 は時間が経てば通ることが多いので、使い切るまでは失敗を知らせず張り直す（KAN-105）。
+		# 他の理由（cloudflared が無い・回線が切れている等）は待っても直らないので、従来どおりすぐ知らせる
+		if reason == "rate_limited" and _tunnel_retry_count < TUNNEL_RETRY_DELAYS.size():
+			_schedule_tunnel_retry()
+			return
+		tunnel_failed.emit(reason)
 		return
 	# serve.ps1 はトンネルを張ったあとも親が終わるまで居続けるので、ホスト名もエラーも無いまま
 	# PowerShell が終わっていたら、スクリプト自体が走らなかった（実行ポリシーでの拒否など）。
@@ -487,6 +509,46 @@ func _stop_tunnel_poll() -> void:
 		_tunnel_poll_timer.stop()
 		_tunnel_poll_timer.queue_free()
 		_tunnel_poll_timer = null
+
+
+## KAN-105: rate_limited のあと、TUNNEL_RETRY_DELAYS の次の間を空けてトンネルを張り直す予定を立てる。
+## SceneTreeTimer は後から取り消せないので、部屋を抜けたときに止められる Timer ノードを使う
+func _schedule_tunnel_retry() -> void:
+	_cancel_tunnel_retry()
+	var delay: float = TUNNEL_RETRY_DELAYS[_tunnel_retry_count]
+	_tunnel_retry_count += 1
+	print("[NetworkManager] Cloudflare に断られたので %d 秒後にトンネルを張り直します (%d/%d)" \
+		% [int(delay), _tunnel_retry_count, TUNNEL_RETRY_DELAYS.size()])
+	_tunnel_retry_timer = Timer.new()
+	_tunnel_retry_timer.one_shot = true
+	_tunnel_retry_timer.wait_time = delay
+	_tunnel_retry_timer.timeout.connect(_on_tunnel_retry_timeout)
+	add_child(_tunnel_retry_timer)
+	_tunnel_retry_timer.start()
+	tunnel_retry_scheduled.emit(delay, _tunnel_retry_count, TUNNEL_RETRY_DELAYS.size())
+
+
+## 張り直しの待ちだけを止める。回数は戻さない（戻すのは成功したときと、_stop_tunnel() で部屋を畳むとき）
+func _cancel_tunnel_retry() -> void:
+	if _tunnel_retry_timer:
+		_tunnel_retry_timer.stop()
+		_tunnel_retry_timer.queue_free()
+		_tunnel_retry_timer = null
+
+
+func _on_tunnel_retry_timeout() -> void:
+	_cancel_tunnel_retry()
+	# 待っている間に部屋を抜けていたら張らない（leave() は _stop_tunnel() で待ちを消すが、念のため）
+	if mode != Mode.HOST:
+		_tunnel_retry_count = 0
+		return
+	# 断られた serve.ps1 は自分で終わるが、終わり際とすれ違った場合に備えて止めてから張り直す。
+	# _tunnel_pid を空にしておかないと、_launch_tunnel() が「前のトンネルが生きている」と見て使い回してしまう。
+	# cloudflared の記録（TUNNEL_PID_FILE）は残す。新しい serve.ps1 が孤児として見つけて止める
+	if _tunnel_pid != -1 and OS.is_process_running(_tunnel_pid):
+		OS.kill(_tunnel_pid)
+	_tunnel_pid = -1
+	_launch_tunnel()
 
 
 func leave() -> void:
