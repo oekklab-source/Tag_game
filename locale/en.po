@@ -338,6 +338,9 @@ msgstr "* The tunnel (cloudflared) stopped. Check your internet connection and t
 msgid "※Cloudflare がトンネルの発行を一時的に断っているため、インターネット越しの参加リンクを作れませんでした。しばらく時間を空けてから部屋を作り直してください（同じLAN内の相手は参加できます）"
 msgstr "* Could not create an internet invite link because Cloudflare is temporarily refusing new tunnels. Wait a while, then create the room again (players on the same LAN can still join)."
 
+msgid "※Cloudflare がトンネルの発行を一時的に断っています。部屋はこのままで、自動でやり直しています（%d/%d 回目）。同じLAN内の相手は今も参加できます"
+msgstr "* Cloudflare is temporarily refusing new tunnels. Keep the room open; retrying automatically (attempt %d/%d). Players on the same LAN can still join."
+
 msgid "※時間内にインターネット越しの参加リンクを作れませんでした。インターネット接続を確かめて、部屋を作り直してください（同じLAN内の相手は参加できます）"
 msgstr "* An internet invite link could not be created in time. Check your internet connection and create the room again (players on the same LAN can still join)."
 
