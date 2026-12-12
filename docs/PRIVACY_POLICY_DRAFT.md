@@ -233,11 +233,11 @@ Epicとのデータ処理契約(DPA)の締結が必要となるケースがあ�
 
 | 記述箇所 | 根拠ファイル |
 |---|---|
-| 3.1 プロフィール・戦績 | `autoload/profile_manager.gd:8`, `autoload/eos_manager.gd:615-687` |
+| 3.1 プロフィール・戦績 | `autoload/profile_manager.gd:8`, `autoload/eos_manager.gd` の `cloud_save_profile()`・`sync_profile_with_cloud()` |
 | 3.2 フレンド機能 | `autoload/friend_backend_client.gd`, `docs/SECURITY_NOTES.md:51-70` |
 | 3.3 決済情報 | `autoload/stripe_purchase_provider.gd:7-10,20,126-135` |
 | 3.4 マルチプレイ接続情報 | `autoload/eos_manager.gd:223-234` |
-| 3.5 レーティング・対戦記録 | `service/rating-api/schema.sql`, `service/rating-api/src/index.ts`(`match_log`・`/leaderboard-top`) |
+| 3.5 レーティング・対戦記録 | `service/rating-api/schema.sql`, `service/rating-api/src/index.ts`(`match_log`・`/leaderboard-top`)。EOS Stats へは送らない: `autoload/eos_manager.gd` の `should_send_rating_to_eos_stats()`(`USE_LIVE_RATING_BACKEND = true` の間。KAN-116)。旗を false に戻すと EOS のランキングに PUID とレートが載るので、3.5 と第4条を見直す |
 | 3.6 IPアドレス | `service/*/src/index.ts` の `CF-Connecting-IP`、`autoload/network_manager.gd` の `_launch_tunnel()` |
 | 3.7 ログファイル | Godot 既定のファイルログ(`project.godot` で無効化していない)、`autoload/eos_manager.gd` の `product_user_id=` の出力 |
 | 8. データの正確性 | `docs/SECURITY_NOTES.md` |

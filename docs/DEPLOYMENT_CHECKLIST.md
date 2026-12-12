@@ -12,6 +12,10 @@ Steamworks → EOS 移行はコード上は全フェーズ完了しているが�
 
 ## 1. EOS Developer Portal — リーダーボード定義（Phase 3）
 
+> **2026-12-13（KAN-116）以降、この Stat と Leaderboard は `USE_LIVE_RATING_BACKEND = false` のときだけ使う。**
+> true（今のリリース設定）ではランキングを rating-api から表示し、ゲームは EOS Stats へ送らない。
+> 定義は旗を false に戻したときのために残しておく（消さない）。
+
 1. [Epic Developer Portal](https://dev.epicgames.com/portal) で Stat 定義 `PlayerRating` を作成する
    （aggregation: **Latest**）。
 2. その Stat に紐づく Leaderboard 定義を作成する（aggregation も **Latest**）。
