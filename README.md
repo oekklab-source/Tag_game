@@ -1619,6 +1619,7 @@ scenes/title.tscn(.gd)        タイトル画面（エントリーシーン）�
                               ルームマッチ/ランキングダイアログの起動・?s=経由の自動参加を統括
 scenes/ranking_dialog.gd      ランキング画面。USE_LIVE_RATING_BACKEND=true かつEOS接続時は
                               rating-apiの/leaderboard-topを、それ以外はEOS Leaderboardsを表示
+                              （EOS Stats への送信も false のときだけ。KAN-116）
 scenes/world.tscn(.gd)        シーンの骨組み（空・光・ナビ領域・スポーン管理）
 scenes/world_data.gd          マップとギミック配置の唯一の定義（定数テーブル）
 scenes/world_builder.gd       テーブルからの地形・ギミック・装飾の生成

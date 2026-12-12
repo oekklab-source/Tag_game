@@ -411,6 +411,7 @@ func apply_match_end(
 	var new_r := ProfileManager.rating
 
 	# EOS Leaderboard にも更新を送信
+	# (KAN-116: USE_LIVE_RATING_BACKEND = true の間は upload_rating() の中で送らずに戻る)
 	EosManager.upload_rating(new_r)
 
 	rating_changed.emit(old_r, new_r, delta)
@@ -419,7 +420,7 @@ func apply_match_end(
 
 ## C-03 R-3: rating_report.gdのRPCで届いた確定レートで、apply_match_end()が既に
 ## ローカル計算・反映した値を黙って補正する。ProfileManager反映・EOS Leaderboard
-## 再アップロード・シグナルemitを行う。R-4: 見た目上の変化(delta != 0)がある場合のみ
+## 再アップロード(KAN-116 以降は USE_LIVE_RATING_BACKEND = false のときだけ)・シグナルemitを行う。R-4: 見た目上の変化(delta != 0)がある場合のみ
 ## server_rating_corrected を追加発火し、hud.gd(試合中トースト)/title.gd(起動時ダイアログ)
 ## がそれを購読して実際にユーザーへ知らせる
 func apply_server_rating_correction(new_rating: int) -> void:

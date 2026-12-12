@@ -124,6 +124,8 @@ func _leaderboard_worker(result: Dictionary) -> void:
 		captured["ok"] = ok
 		captured["score"] = score
 	EosManager.leaderboard_score_uploaded.connect(cb2, CONNECT_ONE_SHOT)
+	# KAN-116: USE_LIVE_RATING_BACKEND = true のビルドでは upload_rating() が EOS Stats へ送らずに
+	# success == true を返す。実際の書き込みまで確かめたいときは、旗を false にしたビルドで流す
 	EosManager.upload_rating(ProfileManager.rating)
 	await _wait_until(func() -> bool: return captured.has("ok"), 10.0)
 	result["upload_ok"] = captured.has("ok")

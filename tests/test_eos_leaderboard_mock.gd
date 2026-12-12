@@ -34,6 +34,10 @@ func _ready() -> void:
 		await get_tree().create_timer(0.2).timeout
 		elapsed += 0.2
 
+	# KAN-116: EOS Stats へ送るかどうかの判定は、EOS の有無に関係なく検証できる
+	_test_should_send_rating_to_eos_stats()
+	_test_upload_rating_skipped_with_live_backend()
+
 	if EosManager.is_eos_available:
 		print("EOS利用可能環境のため、オフラインモック専用の以下の検証はスキップします")
 		print("(実EOSリーダーボード参照/更新を伴う検証は手動でのみ実施する方針)")
@@ -79,6 +83,33 @@ func _test_upload_rating() -> void:
 
 	_assert(captured.get("success") == true, "upload_rating(オフライン時)は success == true で発火する")
 	_assert(captured.get("score") == 1234, "発火したscoreが引数と一致する")
+
+
+## KAN-116: EOS のランキングを表示するのは USE_LIVE_RATING_BACKEND = false のときだけなので、
+## 送信もそのときだけにする(true の間に送ると、PUID とレートが誰も読まない EOS のランキングに載る)
+func _test_should_send_rating_to_eos_stats() -> void:
+	print("\n--- [KAN-116] should_send_rating_to_eos_stats() ---")
+	_assert(EosManager.should_send_rating_to_eos_stats(true) == false,
+		"USE_LIVE_RATING_BACKEND=true なら EOS Stats へ送らない")
+	_assert(EosManager.should_send_rating_to_eos_stats(false) == true,
+		"USE_LIVE_RATING_BACKEND=false なら今までどおり送る(EOS のランキングを表示する経路と対)")
+
+
+## 旗が true のビルドでは、EOS に繋がっていても HStats を呼ばずにその場で success == true を知らせる。
+## 呼んでいれば await を挟むので、CONNECT_ONE_SHOT で同期的には捕まえられない
+func _test_upload_rating_skipped_with_live_backend() -> void:
+	print("\n--- [KAN-116] upload_rating() は旗が true なら送らない ---")
+	if not BackendConfig.USE_LIVE_RATING_BACKEND:
+		print("  USE_LIVE_RATING_BACKEND=false のビルドなので、この検証はスキップする")
+		return
+	var captured := {}
+	var cb := func(success: bool, score: int) -> void:
+		captured["success"] = success
+		captured["score"] = score
+	EosManager.leaderboard_score_uploaded.connect(cb, CONNECT_ONE_SHOT)
+	EosManager.upload_rating(1500)
+	_assert(captured.get("success") == true, "送らないときも success == true で、その場で(await なしで)発火する")
+	_assert(captured.get("score") == 1500, "発火したscoreが引数と一致する")
 
 # --- 実セーブ(user://profile.json / settings.json)とクラウドセーブの保護 ---
 # ラウンドを回さないテストでも、EOS にログインできる環境では起動時のクラウドセーブ同期が
