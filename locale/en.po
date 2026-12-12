@@ -632,6 +632,9 @@ msgstr "%s (tax incl.)"
 msgid "Web版ではまだジェムを購入できません（買ったジェムをサーバーに残す仕組みの準備中です）"
 msgstr "Gems can't be bought in the Web version yet (we're preparing a way to keep purchased Gems on the server)."
 
+msgid "このバージョンではジェムを購入できません（持っているジェムはそのまま使えます）"
+msgstr "Gems can't be bought in this version (you can still use the Gems you have)."
+
 # KAN-19/20/21: 法務3文書(LegalDocs)と初回起動の同意画面(scenes/legal_consent.gd)
 msgid "利用規約"
 msgstr "Terms of Service"

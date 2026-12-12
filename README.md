@@ -1223,6 +1223,15 @@ pwsh tools/export_windows.ps1
 false にする（判断が `export_presets.cfg` の差分に残る）。Web 版は認証情報を同梱しないので、
 このガードの対象外。
 
+**ジェムパック（実際のお金）を売らない版**を作るときも、同じくプリセットに書く（KAN-115）。
+`export_presets.cfg` の `"Windows Desktop"` の `custom_features` に `no_gem_purchase` を入れると、
+ショップのジェムパックの購入ボタンが無効になり、「このバージョンではジェムを購入できません」と出る
+（[shop_screen.gd](scenes/shop_screen.gd) の `NO_GEM_PURCHASE_FEATURE`。ジェムで買う衣装・帽子と
+手持ちのジェムは止めない）。itch.io が外部の Stripe 決済でのゲーム内通貨の販売を認めなかった場合
+（KAN-23）の保険で、使うかどうかは Go/No-Go（KAN-73）で決める。ラッパーの引数にしないのは、
+CI のリリース（タグの push）には引数を渡す口が無く、プリセットなら手元と CI で同じ版になるため。
+ラッパーは書き出しのたびに、どちらの版かを表示する。
+
 ラッパーはもう1つ、**配布物に開発用ファイルが入っていないか**も検査する。プリセットの
 `exclude_filter`（Web・Windows 共通で `tests/*` `export/*` `service/*` `server/*` `docs/*`
 `tools/blender/*` `tools/*.gd` `tools/*.py` `skills-lock.json`）が空だった頃の exe には、
