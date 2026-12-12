@@ -18,6 +18,13 @@
     tag_game/require_eos_credentials を false にする（このラッパーの引数では切らない。
     判断を export_presets.cfg の差分に残すため）。
 
+    ジェムパック（実際のお金）を売らない版を作るときも、同じ理由でプリセットに書く（KAN-115）。
+    "Windows Desktop" の custom_features に no_gem_purchase を入れると、ショップの購入ボタンが
+    無効になる（scenes/shop_screen.gd の NO_GEM_PURCHASE_FEATURE）。itch.io が外部の Stripe 決済での
+    ゲーム内通貨の販売を認めなかった場合（KAN-23）の保険。CI のリリース（タグの push）も同じ
+    プリセットを読むので、手元と CI で結果が変わらない。どちらの版になるかは、書き出しのたびに
+    このラッパーが表示する（売らない版を気付かずに配る、またはその逆を防ぐため）。
+
     もう1つ、配布物に開発用のファイルが入っていないかも検査する（KAN-30）。
     プリセットの exclude_filter が空だった頃の exe には、tests/shots の確認用 PNG
     （開発機の実プロフィールが写り込んだ前例がある）や service/*/node_modules まで
@@ -138,6 +145,21 @@ if ($unexpected.Count -gt 0) {
 if ($existing.Count -gt 0) {
     Write-Host "前回の出力を消す: $(($existing | ForEach-Object Name) -join ', ')" -ForegroundColor DarkGray
     $existing | Remove-Item -Force
+}
+
+# KAN-115: どちらの版を書き出すかを見せる（.DESCRIPTION 参照）。"Windows Desktop" のプリセットの
+# custom_features を読む。読めなければ「売る版」と決めつけずに失敗させる（表示が嘘になるため）
+$presetText = Get-Content (Join-Path $repoRoot 'export_presets.cfg') -Raw
+$presetMatch = [regex]::Match($presetText, '(?ms)^name="Windows Desktop"\s*$.*?^custom_features="([^"]*)"')
+if (-not $presetMatch.Success) {
+    Write-Host "=> export_presets.cfg の Windows Desktop プリセットの custom_features が読めなかったため exit 1 を返す" -ForegroundColor Red
+    exit 1
+}
+$customFeatures = @($presetMatch.Groups[1].Value -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+if ($customFeatures -contains 'no_gem_purchase') {
+    Write-Host "*** ジェムを売らない版を書き出す（custom_features に no_gem_purchase。KAN-115）***" -ForegroundColor Yellow
+} else {
+    Write-Host "ジェムを売る版を書き出す（custom_features に no_gem_purchase なし）" -ForegroundColor Cyan
 }
 
 $allArgs = @('--headless', '--path', "`"$repoRoot`"", '--export-release', '"Windows Desktop"', "`"$outFull`"")
