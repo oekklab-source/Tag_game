@@ -1,13 +1,18 @@
-# プライバシーポリシー ドラフト
+# プライバシーポリシー
 
+<!-- 非公開 -->
 > [!WARNING]
 > 本ドキュメントは実装コードの調査に基づく事実の整理であり、正式な法的助言(リーガルアドバイス)
 > ではありません。実際の公開にあたっては、弁護士等の専門家によるレビューを経て、末尾の
 > 「プレースホルダ一覧」をすべて確定させたうえで使用してください。GDPR等の域外適用がある
 > 場合は特に専門家確認を推奨します([docs/EOS_LEGAL_REVIEW.md](EOS_LEGAL_REVIEW.md)第3章参照)。
+>
+> 2026-12-13: オーナーの判断で、専門家レビュー(KAN-18)を待たずに公開した。レビューの結果が出たら直す。
+> 公開版は tools/build_legal_pages.py が作る。「非公開」の印で挟んだ部分は公開版に出ない。
+<!-- /非公開 -->
 
-- ゲーム名: **Reverse Tag!**(日本語表記「逆転鬼ごっこ」。2026-10-25 に KAN-50 で確定)
-- 最終改定日: 2026-10-25(公開時に公開日へ更新する)
+- ゲーム名: **Reverse Tag!**(日本語表記「逆転鬼ごっこ」<!-- 非公開 -->。2026-10-25 に KAN-50 で確定<!-- /非公開 -->)
+- 最終改定日: 2026-12-13
 
 ---
 
@@ -40,9 +45,8 @@ Device ID認証、Epicアカウントへのログインは行わない)を利用
 - 所持アイテム(コスチューム・帽子)の状態
 - ジェム残高(ゲーム内仮想通貨)
 
-保存場所: 端末ローカル(`user://profile.json`、[autoload/profile_manager.gd](../autoload/profile_manager.gd)
-参照)、およびEOS Player Data Storage(クラウド同期、
-[autoload/eos_manager.gd](../autoload/eos_manager.gd) 参照)。
+保存場所: 端末ローカル(`user://profile.json`)、およびEOS Player Data Storage(クラウド同期)。
+<!-- 非公開 -->(参照: autoload/profile_manager.gd、autoload/eos_manager.gd)<!-- /非公開 -->
 
 ### 3.2 フレンド機能に関する情報(自社サーバー保存)
 
@@ -54,12 +58,13 @@ Device ID認証、Epicアカウントへのログインは行わない)を利用
 - オンライン在席状況(ハートビート)
 - フレンド関係(フレンドコードによる申請・承認)
 
-(参照: [autoload/friend_backend_client.gd](../autoload/friend_backend_client.gd)、
-[docs/SECURITY_NOTES.md](SECURITY_NOTES.md) 5〜6章)
+<!-- 非公開 -->(参照: [autoload/friend_backend_client.gd](../autoload/friend_backend_client.gd)、
+[docs/SECURITY_NOTES.md](SECURITY_NOTES.md) 5〜6章)<!-- /非公開 -->
 
 ### 3.3 決済情報(Stripe)
 
-ジェムの購入には [Stripe, Inc.](https://stripe.com/) の Stripe Checkout を利用します。
+現在配布しているバージョンではジェムを販売しておらず、決済に関する情報は取り扱いません。
+ジェムを販売するバージョンでは、購入に [Stripe, Inc.](https://stripe.com/) の Stripe Checkout を利用します。
 決済はシステムブラウザ上のStripeホスト型決済ページで行われ、**クレジットカード番号等の
 決済情報は、ゲームクライアントおよび当社サーバーのいずれにも一切保存されません**。決済の
 成立確認は Stripe からのWebhook通知のみを正とし、当社サーバー(`commerce-api`)がこれを
@@ -67,14 +72,14 @@ Device ID認証、Epicアカウントへのログインは行わない)を利用
 
 端末ローカルには、購入処理中の一時的な状態(注文ID・購入パックID・作成時刻のみ)を
 `user://pending_purchase.json` に保存します。
-(参照: [autoload/stripe_purchase_provider.gd](../autoload/stripe_purchase_provider.gd))
+<!-- 非公開 -->(参照: [autoload/stripe_purchase_provider.gd](../autoload/stripe_purchase_provider.gd))<!-- /非公開 -->
 
 ### 3.4 マルチプレイ接続情報
 
 オンライン対戦のホストを行う場合、他プレイヤーが参加できるよう、接続用トンネルの
 ホスト名・アドレスがEOSロビーの属性として一時的に公開されます(対戦成立後、当該情報は
 ロビーの解散とともに失効します)。
-(参照: [autoload/eos_manager.gd](../autoload/eos_manager.gd) 223〜234行目)
+<!-- 非公開 -->(参照: [autoload/eos_manager.gd](../autoload/eos_manager.gd) 223〜234行目)<!-- /非公開 -->
 
 ### 3.5 レーティング・対戦記録(自社サーバー保存)
 
@@ -91,8 +96,8 @@ Device ID認証、Epicアカウントへのログインは行わない)を利用
 ランキング表示のため、レート上位のプレイヤーの**表示名・レート・対戦回数**は、認証なしで
 取得できる形で公開されます(`/leaderboard-top`)。公開される情報に Product User ID は含まれません。
 表示名はプレイヤー本人がゲーム内で設定した名前で、サーバーにも保存されます。
-(参照: [service/rating-api/schema.sql](../service/rating-api/schema.sql)、
-[service/rating-api/src/index.ts](../service/rating-api/src/index.ts))
+<!-- 非公開 -->(参照: [service/rating-api/schema.sql](../service/rating-api/schema.sql)、
+[service/rating-api/src/index.ts](../service/rating-api/src/index.ts))<!-- /非公開 -->
 
 ### 3.6 IPアドレス
 
@@ -114,8 +119,8 @@ Device ID認証、Epicアカウントへのログインは行わない)を利用
 - **ブラウザ版**: ブラウザ版のゲームは GitHub Pages(GitHub, Inc.)から配信されるため、
   ブラウザ版を開くと GitHub に IP アドレスが送られます。
 
-(参照: 各サービスの `CF-Connecting-IP` を使う回数制限、[autoload/network_manager.gd](../autoload/network_manager.gd)
-の `_launch_tunnel()`、[autoload/eos_manager.gd](../autoload/eos_manager.gd) の host_addr の扱い)
+<!-- 非公開 -->(参照: 各サービスの `CF-Connecting-IP` を使う回数制限、[autoload/network_manager.gd](../autoload/network_manager.gd)
+の `_launch_tunnel()`、[autoload/eos_manager.gd](../autoload/eos_manager.gd) の host_addr の扱い)<!-- /非公開 -->
 
 ### 3.7 ログファイル(端末内のみ)
 
@@ -136,7 +141,7 @@ Windows 版は、動作の記録(ログ)を端末内の `%APPDATA%\TagGame\logs\
 
 | 情報 | 保存場所 | 備考 |
 |---|---|---|
-| プロフィール・戦績・ジェム残高 | 端末ローカル(`user://profile.json`) | アンインストールで消去 |
+| プロフィール・戦績・ジェム残高 | 端末ローカル(`user://profile.json`) | 消し方は第10条 |
 | プロフィール(クラウド同期) | EOS Player Data Storage | Epic側のサービス提供期間に依存 |
 | フレンド関係・オンライン状態 | 当社サーバー(Cloudflare Workers) | 削除のご請求(第10条)があるまで、または本ゲームのサービス終了まで(オンライン状態は最後の通信から30日で自動削除) |
 | レーティング・対戦記録 | 当社サーバー(Cloudflare D1) | 削除のご請求(第10条)があるまで、または本ゲームのサービス終了まで |
@@ -162,11 +167,13 @@ Windows 版は、動作の記録(ログ)を端末内の `%APPDATA%\TagGame\logs\
   通信の中継(トンネル)。IP アドレスを含む(3.6)
 - **GitHub, Inc.**: ブラウザ版の配信(GitHub Pages)。IP アドレスを含む(3.6)
 
-## 7. Epic Online Servicesに関する事項
+## 7. EU・EEA にお住まいの方へ
 
+<!-- 非公開 -->
 EOS Connect・Player Data Storageの利用は、EUデータ主体の個人データを含む場合、
 Epicとのデータ処理契約(DPA)の締結が必要となるケースがあります。詳細は
 [docs/EOS_LEGAL_REVIEW.md](EOS_LEGAL_REVIEW.md) 第3章を参照してください。
+<!-- /非公開 -->
 
 本ゲームは欧州連合(EU)・欧州経済領域(EEA)にお住まいの方にも提供しています。これらの地域の
 利用者の個人データは、次の法的根拠に基づいて取り扱います。
@@ -177,15 +184,17 @@ Epicとのデータ処理契約(DPA)の締結が必要となるケースがあ�
 これらの地域の利用者は、第10条の権利に加えて、取り扱いの制限・異議・データポータビリティを
 請求する権利と、居住国のデータ保護機関に苦情を申し立てる権利を持ちます。
 
+<!-- 非公開 -->
 > **作成メモ(公開版には載せない)**: 2026-10-25 のオーナー判断(付録B-1)で EU にも提供する。
 > 法的根拠の書き方・EU 域内代理人(第27条)の要否・各社との DPA(付録B-2)は KAN-18 の専門家レビューで確認する。
+<!-- /非公開 -->
 
 ## 8. データの正確性に関する留意事項
 
 本ゲームの一部の情報は、設計上サーバー権威ではなくローカル権威で管理されており、
-正確性を保証できません。[docs/SECURITY_NOTES.md](SECURITY_NOTES.md)が指摘するとおり:
+正確性を保証できません。<!-- 非公開 -->(参照: [docs/SECURITY_NOTES.md](SECURITY_NOTES.md))<!-- /非公開 -->
 
-- ジェム残高はローカルの改ざんに対して脆弱であり、表示上の残高が実際の購入履歴と
+- ジェム残高は端末内のデータで管理しているため、表示上の残高が実際の購入履歴と
   一致しない場合があります。
 - フレンドの対戦成績は自己申告であり、サーバー側で検証されていません。
 
@@ -209,7 +218,8 @@ Epicとのデータ処理契約(DPA)の締結が必要となるケースがあ�
   Storage のプロフィール・フレンド機能のサーバー(`friend-api`)・レーティングのサーバー(`rating-api`)の
   3か所です。
 - ご請求から30日以内に、対応の結果をメールでお知らせします。
-- 端末内の情報(`user://profile.json` 等)は、本ゲームをアンインストールすると消去されます。
+- 端末内の情報は、ゲームのフォルダを消しただけでは残ります。Windows 版は `%APPDATA%\TagGame` フォルダを、
+  ブラウザ版はブラウザの設定でこのサイトのデータを削除すると消去されます。
 
 ## 11. セキュリティについて
 
@@ -227,6 +237,7 @@ Epicとのデータ処理契約(DPA)の締結が必要となるケースがあ�
 
 ---
 
+<!-- 非公開 -->
 ## 付録: 実装事実との対応表
 
 将来コードが変わった際、本ポリシーのどの記述を見直すべきかの参照用。
@@ -295,3 +306,4 @@ B-4 は公開ランキングの識別子を表示名に置き換える(実装は
   公開する情報を減らすか
 - レーティング・対戦記録を**無期限に保存している**。期限を決めるなら、削除の仕組み(定期実行など)が要る
 - 3.7 のとおり、ログには Product User ID が残る。提出をお願いする運用にするなら、扱いをポリシーに書く(案は 3.7)
+<!-- /非公開 -->

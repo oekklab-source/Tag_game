@@ -122,9 +122,9 @@ Windows 10 / 11(64bit)。**キーボード・マウスが必須**で、ゲーム
 このバージョンでは、ゲーム内の「ジェム」は販売していません。ゲームの中でお金を支払う機能はありません。
 利用条件などは以下をご確認ください。
 
-- [エンドユーザー使用許諾契約(EULA)](../../EULA_DRAFT.md)
-- [プライバシーポリシー](../../PRIVACY_POLICY_DRAFT.md)
-- [特定商取引法に基づく表記](../../TOKUSHOHO_DRAFT.md)
+- [利用規約](https://oekklab-source.github.io/Tag_game/legal/terms.html)
+- [プライバシーポリシー](https://oekklab-source.github.io/Tag_game/legal/privacy.html)
+- [特定商取引法に基づく表記](https://oekklab-source.github.io/Tag_game/legal/tokushoho.html)
 
 ## 9. クレジット
 
@@ -186,7 +186,7 @@ Windows 10 / 11(64bit)。**キーボード・マウスが必須**で、ゲーム
 - 投げ銭(Pay What You Want)の最低支払額はitch.io側のダッシュボードで別途設定する
   (このページ本文には金額を書いていない)。
 - スクリーンショットは[docs/concept/store/screenshots/](screenshots/)の5枚
-  (title / lobby / playing / emote / result)を使用する想定。
+  (title / playing / hunter / reverse_tag / costume)を 2026-12-13 に掲載した。
 
 ## 2026-10-16 修正(KAN-55)
 
