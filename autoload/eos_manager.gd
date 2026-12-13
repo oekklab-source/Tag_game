@@ -623,7 +623,22 @@ func _request_leaderboard_worker(state: Dictionary, watchdog_pid: int) -> void:
 	leaderboard_loaded.emit(entries)
 
 
+## KAN-116: レートを EOS Stats へ送るかどうか。EOS のランキングを表示するのは
+## USE_LIVE_RATING_BACKEND = false のときだけ(scenes/ranking_dialog.gd の refresh())なので、送信もそれと対にする。
+## true の間に送り続けると、誰も読まないのに PUID とレートが EOS のランキングに載り
+## (ゲームの中から誰でも読める)、プライバシーポリシー 3.5 の「公開される情報に Product User ID は
+## 含まれません」と食い違う。ポリシーは EOS Stats を収集先として書いていない(KAN-86、2026-12-13 判断)。
+## 11/14 の KAN-41 で旗を true にしたとき、表示だけ切り替わって送信が残っていた。
+## テストから旗の値を差し替えて呼べるよう、旗は引数で受け取る純粋関数にしてある。
+static func should_send_rating_to_eos_stats(use_live_rating_backend: bool) -> bool:
+	return not use_live_rating_backend
+
+
 func upload_rating(new_rating: int) -> void:
+	if not should_send_rating_to_eos_stats(BackendConfig.USE_LIVE_RATING_BACKEND):
+		# 送らないのは失敗ではないので、オフライン時と同じく success == true で知らせる
+		leaderboard_score_uploaded.emit(true, new_rating)
+		return
 	if is_eos_available:
 		var result = await HStats.ingest_stat_async(LEADERBOARD_STAT_NAME, new_rating)
 		leaderboard_score_uploaded.emit(EOS.is_success(result), new_rating)

@@ -12,6 +12,8 @@
   Worker に削除の API を足していないのは、公開の入口に「他人のデータを消せる」機能を置かないため。
 - **`--local` を付けないと本番を読む・書く。** 手順を覚えるまでは、先に selftest を流して動きを見ておく。
 - Node.js 18 以上。`service/friend-api` と `service/rating-api` で `npm install` 済みであること。
+- EOS のデータ（クラウドセーブ・Stats）は道具では扱わず、[EOS Developer Portal](https://dev.epicgames.com/portal) で
+  開示・削除する（手順 3.1・4.1。KAN-86）。Solpinto の組織で TagGame の製品に入れる Epic アカウントが要る。
 
 ## 1. 受付
 
@@ -73,6 +75,21 @@ node service/tools/data_request.mjs --code ABCD2345 --out request_ABCD2345.json
 `rating_api` が `null` のときは、rating-api の本番の D1 がまだ作られていない（`wrangler.toml` の
 `database_id` が仮の値）。その間はレーティングのデータは存在しない。
 
+### 3.1 EOS のデータ（Developer Portal のエクスポート）
+
+クラウドセーブ（Player Data Storage の `profile.json`）と EOS Stats は Epic が預かっているので、Portal から取り出す。
+
+1. 上の JSON の `friend_api.puid_record` のキー（`puid:<PUID>`）から PUID を控える。
+2. Portal →「TagGame」→「Epic Online Services」→「統計データ」→「プレイヤーの検索」に PUID を入れて「検索」。
+3. 「データ権限」タブで、TagGame の行の「製品データをエクスポート」を押す。
+   - 結果は、押した人のメールに届く（暗号化されたバンドルへのリンク。30日で失効）。復号の方法は Epic の
+     [プレイヤーの検索](https://dev.epicgames.com/docs/epic-online-services/player-and-game-data/player-search) のページにある。
+   - 処理は最長14日。同じプレイヤーは10日に1回しか頼めない。受け付けから30日の期限に間に合うよう、本人確認が済んだら
+     すぐに頼む。
+   - 「すべてのデータをエクスポート」は組織の全ゲームが対象。TagGame しか無いうちはどちらでもよいが、製品データの方を使う。
+4. 中身を見るだけなら、同じ画面の「プレイヤーのプロフィール」タブで、デプロイメントを **Live** にして
+   「統計データ」「プレイヤーデータのストレージ」（`profile.json` は「ダウンロード」できる）を開く。
+
 ## 4. 削除
 
 ```powershell
@@ -100,12 +117,31 @@ node service/tools/data_request.mjs --code ABCD2345 --apply --out request_ABCD23
 node service/tools/data_request.mjs --puid <PUID>
 ```
 
+### 4.1 EOS のデータ（Developer Portal の削除）
+
+1. **先に、請求者にゲームのアンインストール（または `%APPDATA%\TagGame\` の削除）をしてもらう。**
+   ゲームを入れたまま起動すると、PC に残っているセーブがクラウドへ上がり直し、消したデータが戻る
+   （起動時の `EosManager.sync_profile_with_cloud()` は、クラウドにファイルが無ければ PC の内容を
+   そのまま上げる）。削除の前に返信で頼み、
+   済んだと返事をもらってから進める。
+2. 手順 3.1 の 1〜2 と同じく、PUID で「プレイヤーの検索」を開く（PUID は 4 の `--out` の控えにある）。
+3. 「データ権限」タブで、TagGame の行の「**製品データを削除**」を押す。このゲームでのプレイヤーの進行状況と
+   データ（クラウドセーブ・Stats）が永久に消える。リンク済みのアカウントと組織のデータは残る。
+   - 上の「すべてのデータを削除」（Delete User）は、組織の全ゲームのデータを消し、ID プロバイダーとのリンクも外す
+     （10日間の取り消し期間がある）。ポリシー第10条の約束には製品データの削除で足りるので、使わない。
+   - 削除の処理中はエクスポートを頼めない（逆も同じ）。開示と削除を両方頼まれたら、エクスポートが届いてから消す。
+4. 確かめる: 「プレイヤーのプロフィール」タブでデプロイメントを **Live** にし、「統計データ」と
+   「プレイヤーデータのストレージ」が空になったことを見る。
+
+2026-12-13 に、Claude が開発機のテスト用アカウントで画面とボタンの有無を確かめた（ボタンは押していない）。
+初めて実際に消すときは、画面の文言が変わっていないかを見てから押す。
+
 ## 5. この道具が扱わないもの
 
 | データ | どうするか |
 |---|---|
-| **EOS Player Data Storage**（クラウドセーブの `profile.json`） | **未対応**。運営側から他人のファイルを消す手段を、Epic の公開資料では確かめられていない。ゲームの中から本人が自分のファイルを消すことは SDK でできる（`PlayerDataStorage.delete_file`）。どうするかは判断のチケットで決める |
-| **EOS Stats / Leaderboards**（ランキングに出すレート） | **未対応**。上と同じチケットで扱う |
+| **EOS Player Data Storage**（クラウドセーブの `profile.json`） | Developer Portal で消す（手順 3.1・4.1。KAN-86 で決定）。以前は「運営側から消す手段が確かめられない」と書いていたが、Portal の「プレイヤーの検索 → データ権限」にあった |
+| **EOS Stats / Leaderboards**（`PlayerRating`） | 上と同じく Portal で消す。KAN-116 から、`USE_LIVE_RATING_BACKEND = true` の間はゲームが送らなくなったので、それより前に遊んだ人の値だけが残っている |
 | 端末の中のファイル（`%APPDATA%\TagGame\`） | 本人がアンインストール（またはフォルダの削除）で消す。ポリシー第10条のとおり |
 | commerce-api の取引の記録（`COMMERCE_TXNS`） | 決済の受け渡し用で、24時間で自動的に消える。PUID は持っていない |
 | Stripe の決済の記録 | Stripe 側で保管される（法令上の保存義務がある）。ポリシーの決済の節を参照 |

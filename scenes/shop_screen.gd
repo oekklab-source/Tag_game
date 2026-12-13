@@ -106,6 +106,18 @@ var _confirm_legal_link: LinkButton
 
 const WEB_GEM_PURCHASE_NOTE := "Web版ではまだジェムを購入できません（買ったジェムをサーバーに残す仕組みの準備中です）"
 
+## KAN-115: 書き出しのときにこの feature タグを付けたビルドでは、Windows 版でもジェムパック
+## （実際のお金）を売らない。itch.io に「外部の Stripe 決済でゲーム内通貨を売ってよいか」を
+## 問い合わせている（KAN-23）が、回答が「不可」だった場合に、そこから作り始めると RC が遅れるので、
+## 止める仕組みだけ先に作っておいた。付けるのは tools/export_windows.ps1 -NoGemPurchase。
+## 既定（タグなし）は今までどおり売る。ジェムで買う衣装・帽子と、手持ちのジェムは止めない
+const NO_GEM_PURCHASE_FEATURE := "no_gem_purchase"
+const BUILD_GEM_PURCHASE_NOTE := "このバージョンではジェムを購入できません（持っているジェムはそのまま使えます）"
+
+## テスト用: feature タグは実行中に付け外しできないので、tests/test_gem_purchase_switch から
+## add_child の前に true にして、タグ付きのビルドと同じ画面を作る
+var gem_purchase_blocked_for_tests := false
+
 
 func _ready() -> void:
 	back_btn.pressed.connect(_on_back_pressed)
@@ -480,8 +492,24 @@ func _say(text: String) -> void:
 
 # --- ジェム(通貨パック) ---------------------------------------------------
 
+## ジェムパックを売らない理由（原文。売るなら空文字）。Web 版の理由を先に見る
+## （Web 版はタグの有無に関係なく売らない。KAN-80 / KAN-93）
+static func gem_purchase_block_note(is_web: bool, blocked_by_build: bool) -> String:
+	if is_web:
+		return WEB_GEM_PURCHASE_NOTE
+	if blocked_by_build:
+		return BUILD_GEM_PURCHASE_NOTE
+	return ""
+
+
+func _gem_purchase_block_note() -> String:
+	return gem_purchase_block_note(OS.has_feature("web"),
+		OS.has_feature(NO_GEM_PURCHASE_FEATURE) or gem_purchase_blocked_for_tests)
+
+
 func _open_gem_overlay() -> void:
-	pack_status_label.text = tr(WEB_GEM_PURCHASE_NOTE) if OS.has_feature("web") else ""
+	var note := _gem_purchase_block_note()
+	pack_status_label.text = tr(note) if note != "" else ""
 	gem_overlay.show()
 	gem_close_btn.grab_focus()
 
@@ -517,10 +545,12 @@ func _setup_pack_row() -> void:
 		buy_btn.text = tr("購入する")
 		buy_btn.pressed.connect(_on_buy_pack_pressed.bind(id, buy_btn))
 		# KAN-24 で「Web 版のジェムはサーバー側の残高に持つ」と決めた。それ（KAN-80）が入るまでは
-		# 買ったジェムがブラウザの保存領域にしか残らず、サイトデータを消すと失われるので売らない
-		if OS.has_feature("web"):
+		# 買ったジェムがブラウザの保存領域にしか残らず、サイトデータを消すと失われるので売らない。
+		# KAN-115: feature タグ no_gem_purchase を付けたビルドも同じく売らない
+		var block_note := _gem_purchase_block_note()
+		if block_note != "":
 			buy_btn.disabled = true
-			buy_btn.tooltip_text = tr(WEB_GEM_PURCHASE_NOTE)
+			buy_btn.tooltip_text = tr(block_note)
 		vbox.add_child(buy_btn)
 
 		box.add_child(vbox)
@@ -551,6 +581,9 @@ func _on_confirm_buy_pressed() -> void:
 
 
 func _on_buy_pack_pressed(pack_id: StringName, btn: Button) -> void:
+	# KAN-115: ボタンは無効にしてあるが、売らないビルドで決済画面が開く経路を残さない
+	if _gem_purchase_block_note() != "":
+		return
 	_open_confirm_overlay(pack_confirm_text(pack_id), _do_buy_pack_pressed.bind(pack_id, btn))
 	# KAN-27: お金を払う購入だけ、特商法の表記へのリンクを添える（ジェムで買うアイテムには出さない）
 	_confirm_legal_link.visible = LegalDocs.published()
