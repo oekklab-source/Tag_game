@@ -103,6 +103,25 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 0
 
+; 自分の役割の色の帯（おに=赤 / にげ=緑 / ゆうれい=水色）。色と表示は hud.gd が切り替える。
+; RoleBadge より前に置いて下に描く。Vignette と同じで画面の端まで塗るので、ノッチの余白ではずらさない
+[node name="TopBand" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+offset_bottom = 76.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="BottomBand" type="ColorRect" parent="."]
+visible = false
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -10.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
 [node name="RoleBadge" type="PanelContainer" parent="."]
 anchor_left = 0.5
 anchor_right = 0.5
@@ -110,7 +129,7 @@ offset_top = 6.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("chip")
 
-; 役割と目的を文ではなく絵で出す（絵は hud.gd が役割に応じて差し替える）。
+; 役割と目的を絵と短い文で出す（どちらも hud.gd が役割に応じて差し替える）。
 ;   鬼      : 鬼・手・逃げる人 ＝ つかまえろ
 ;   逃げる人: 逃げる人・時計   ＝ 時間まで逃げろ
 ; LockIcon はヘッドスタート中の鬼にだけ出す（まだ動けない）
@@ -122,6 +141,11 @@ alignment = 1
 custom_minimum_size = Vector2(56, 56)
 expand_mode = 1
 stretch_mode = 5
+
+[node name="RoleText" type="Label" parent="RoleBadge/Row"]
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 30
+vertical_alignment = 1
 
 [node name="GoalIcon" type="TextureRect" parent="RoleBadge/Row"]
 custom_minimum_size = Vector2(40, 40)
@@ -227,9 +251,9 @@ visible = false
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -256.0
-offset_top = 16.0
+offset_top = 84.0
 offset_right = -16.0
-offset_bottom = 256.0
+offset_bottom = 324.0
 grow_horizontal = 0
 mouse_filter = 2
 script = ExtResource("2_minimap")

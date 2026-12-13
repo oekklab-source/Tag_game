@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scenes/player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://scenes/humanoid.tscn" id="2_humanoid"]
+[ext_resource type="Script" path="res://scenes/role_aura.gd" id="9_aura"]
 
 [sub_resource type="CapsuleShape3D" id="capsule_shape"]
 radius = 0.35
@@ -87,6 +88,10 @@ billboard = 1
 outline_size = 12
 outline_modulate = Color(0, 0, 0, 1)
 font_size = 44
+
+; 役割色のオーラ。色と表示は RoleLabel を写す（role_aura.gd）
+[node name="RoleAura" type="MeshInstance3D" parent="."]
+script = ExtResource("9_aura")
 
 ; エモートの固定文言。NameLabel と同じ理由で Humanoid の兄弟に置く
 ; （ダイブで Humanoid.rotation.x が倒れても吹き出しは傾かない）。

@@ -19,6 +19,10 @@ const COLOR_HUNTER := Color(1.0, 0.45, 0.4)
 const COLOR_HEAD_START := Color(0.35, 0.85, 1.0)
 const COLOR_GOLD := Color(1.0, 0.82, 0.25)
 const COLOR_RATING_SYNC := Color(0.6, 0.85, 1.0)
+## 画面の上下の帯の色。白い地面や空の上でも陣営が一目で分かるよう、文字色の定数より濃くする
+const BAND_RUNNER := Color(0.08, 0.62, 0.3)
+const BAND_HUNTER := Color(0.85, 0.14, 0.17)
+const BAND_GHOST := Color(0.36, 0.6, 0.85)
 
 const HUNTER_DISTANCE_DELAY := 10.0
 const BUFF_BAR_WIDTH := 64.0
@@ -26,7 +30,8 @@ const DANGER_FAR := 28.0   # この距離からヴィネットが出はじめる
 const DANGER_NEAR := 7.0   # この距離で最大になる
 
 ## HUD は「読まなくても絵で分かる」ことを狙っている。文字で残すのは名前・数字と、
-## 原因を伝える通知（切断・レート補正）だけ。絵は tools/blender/build_ui_art.py が書き出す
+## 原因を伝える通知（切断・レート補正）、そして自分の役割の一文だけ。役割は絵だけでは
+## 伝わらなかったので文でも出す(KAN-109)。絵は tools/blender/build_ui_art.py が書き出す
 const KeyHint := preload("res://ui/key_hint.gd")
 const ICON_RUNNER := preload("res://ui/icons/role_runner.png")
 const ICON_HUNTER := preload("res://ui/icons/role_hunter.png")
@@ -114,7 +119,10 @@ const MAP_REDRAW_INTERVAL_PHONE := 1.0 / 15.0
 var _map_redraw_wait := 0.0
 
 @onready var vignette: TextureRect = $Vignette
+@onready var top_band: ColorRect = $TopBand
+@onready var bottom_band: ColorRect = $BottomBand
 @onready var role_badge: PanelContainer = $RoleBadge
+@onready var role_text: Label = $RoleBadge/Row/RoleText
 @onready var role_icon: TextureRect = $RoleBadge/Row/RoleIcon
 @onready var goal_icon: TextureRect = $RoleBadge/Row/GoalIcon
 @onready var target_icon: TextureRect = $RoleBadge/Row/TargetIcon
@@ -211,13 +219,13 @@ func _build_key_hints() -> void:
 ## (2026-09-30: Web 版を viewport-fit=cover にしてノッチの横まで描くようにしたため)。
 ## tscn の offset を基準として覚えておき、画面サイズが変わるたびに基準から計算し直す
 ## (前回ずらした値に重ねてずらさないため)。PC 版・Android では余白が 0 なので何も変わらない。
-## Vignette は画面全体を覆う演出なので対象外
+## Vignette は画面全体を覆う演出、TopBand / BottomBand は端まで塗る帯なので対象外
 var _base_offsets := {}
 
 
 func _capture_base_offsets() -> void:
 	for child in get_children():
-		if child is Control and child != vignette:
+		if child is Control and child not in [vignette, top_band, bottom_band]:
 			var c := child as Control
 			_base_offsets[c] = Rect2(c.offset_left, c.offset_top, c.offset_right, c.offset_bottom)
 
@@ -310,6 +318,7 @@ func _update_labels() -> void:
 		GameManager.State.WAITING:
 			# 待機中の情報はロビーに集約する。ここにも出すと二重になって散らかる
 			role_badge.visible = false
+			_set_role_band(false, Color.TRANSPARENT, "")
 			timer_label.text = ""
 			zone_chip.visible = false
 			result_panel.visible = false
@@ -337,6 +346,15 @@ func _update_labels() -> void:
 			# ヘッドスタート中の鬼はまだ動けない
 			lock_icon.texture = ICON_LOCK
 			lock_icon.visible = is_hunter and GameManager.head_start_left > 0.0
+			# Reverse Tag でどのチームにも入っていない人には帯を出さない(役割を言い切れない)
+			if is_ghost:
+				_set_role_band(true, BAND_GHOST, tr("あなたは ゆうれい　バナナを当てて復活！"))
+			elif is_runner:
+				_set_role_band(true, BAND_RUNNER, tr("あなたは にげ　にげきれ！"))
+			elif is_hunter:
+				_set_role_band(true, BAND_HUNTER, tr("あなたは おに　つかまえろ！"))
+			else:
+				_set_role_band(false, Color.TRANSPARENT, "")
 			if GameManager.head_start_left > 0.0:
 				timer_label.text = "%d" % ceili(GameManager.head_start_left)
 			else:
@@ -360,6 +378,14 @@ func _update_labels() -> void:
 		and not SettingsManager.should_show_touch_controls()
 	info_label.text = tr("デバッグ: R バナナ / T ブロック / Y ロケット / E 使用 / Q メイン画面") \
 		if GameManager.debug_cpu_runner else ""
+
+
+func _set_role_band(on: bool, color: Color, text: String) -> void:
+	top_band.visible = on
+	bottom_band.visible = on
+	top_band.color = color
+	bottom_band.color = color
+	role_text.text = text
 
 
 ## Reverse Tag の HUD。ターンと得点のチップ、入れかえ予告、SPOTTED の判定。

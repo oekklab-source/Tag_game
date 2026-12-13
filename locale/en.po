@@ -1287,3 +1287,13 @@ msgstr "Log file: %s"
 
 msgid "ログのフォルダを開く"
 msgstr "Open Log Folder"
+
+# --- 試合中の役割の帯 (KAN-109) ---
+msgid "あなたは おに　つかまえろ！"
+msgstr "You are a CHASER - Catch them!"
+
+msgid "あなたは にげ　にげきれ！"
+msgstr "You are a RUNNER - Get away!"
+
+msgid "あなたは ゆうれい　バナナを当てて復活！"
+msgstr "You are a GHOST - Hit a chaser with a banana to revive!"

@@ -74,3 +74,11 @@ No text, no letters, no numbers, no logo, no weapons, no violence, no vehicles, 
 | --- | --- |
 | 採用したファイル | `cover_v2a_close_call.png`（案 A。タイトル入り）。v1 は不採用に変わった |
 | 決めた人 | mpahap76 |
+
+## 2026-11-29 追記: 差し替え（KAN-101）
+
+| 項目 | 値 |
+| --- | --- |
+| 採用したファイル | `cover_v2.png`（タイトルの文字なし）。案 A は不採用に変わった |
+| 元の絵 | アプリアイコンの元絵と同じ絵の 2048px 版（Gemini）。`(200,160,1880,1493)` を切り抜いて 630×500 に縮めた |
+| 決めた人 | オーナー |

@@ -45,3 +45,9 @@ Claude Codeはこの画像をitch.ioへのアップロード手順に載せな�
 itch.io に上げるカバーは **`cover_v2a_close_call.png`（案 A「つかまる寸前」）** に決まった（mpahap76）。
 作り方は `tools/blender/build_cover_concepts.py`（`--only a`）、コンセプトは [CONCEPTS.md](CONCEPTS.md) の「案 A」。
 `cover_v1.png`・`cover_v1_title.png` と、ほかの別案（B〜I）は記録として残すが、ストアには使わない。
+
+## 2026-11-29 追記: カバーを差し替え（KAN-101）
+
+itch.io に上げるカバーは **`cover_v2.png`** に変える（オーナーの指示）。上の 2026-11-10 の案 A は使わない。
+`cover_v2.png` はアプリアイコンの元絵（Gemini の生成イラスト）の切り抜きで、この仕様書の配色（逃走者は緑・鬼は赤）には
+沿っていない。仕様に照らしたレビューはしていない。
