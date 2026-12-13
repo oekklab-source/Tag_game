@@ -34,7 +34,7 @@ itch.io本体の代金回収方式(itch.ioが回収するか、当社のStripe/P
 | 運営統括責任者 | oekklab |
 | 所在地 | ご請求があった場合には、遅滞なく開示いたします(下記メールアドレスへご請求ください) |
 | 電話番号 | ご請求があった場合には、遅滞なく開示いたします(下記メールアドレスへご請求ください) |
-| メールアドレス | 事業者の連絡先: oekklab@gmail.com / ゲームに関するお問い合わせ: oekklab@gmail.com([EULA](EULA_DRAFT.md)第12条・[プライバシーポリシー](PRIVACY_POLICY_DRAFT.md)第2条・第13条と同一の値) |
+| メールアドレス | oekklab@gmail.com([EULA](EULA_DRAFT.md)第12条・[プライバシーポリシー](PRIVACY_POLICY_DRAFT.md)第2条・第13条と同一の値) |
 | 販売サイトURL | itch.io: `[itch.ioプロジェクトURLを記入]`(TODO: ページを作成してから KAN-72 で記入する) / Web版: `https://oekklab-source.github.io/Tag_game`([autoload/network_manager.gd](../autoload/network_manager.gd)の`PAGES_URL`の実値) |
 | 販売価格 | ①ゲーム本体(itch.io): 投げ銭方式(Pay What You Want)。最低支払額なし(0円から任意の金額をお支払いいただけます)。②ゲーム内ジェム: ジェム300個 ¥490 / ジェム800個 ¥1,220 / ジェム2000個 ¥2,800(いずれも税込。表示価格は実際のご請求額です)([autoload/currency_pack_catalog.gd](../autoload/currency_pack_catalog.gd) 12〜31行目の実値) |
 | 商品代金以外の必要料金 | インターネット接続にかかる通信料はお客様のご負担となります。それ以外の手数料・送料は発生しません(ダウンロード販売のため)。 |
