@@ -7,7 +7,7 @@ name: Windows release
 #   - environment `release`（承認者を付けておくと、Secrets を使う実行を手元で止められる）
 #   - secrets  EOS_CREDENTIALS_CFG_B64 : eos_credentials.cfg を base64 にしたもの
 #   - secrets  BUTLER_API_KEY          : itch.io の butler 用 API キー
-#   - variable ITCH_TARGET             : 「ユーザー名/ゲーム名」（チャンネル名は付けない。windows はここで付ける）
+#   - variable ITCH_TARGET             : 「ユーザー名/ゲーム名」（チャンネル名は付けない。windows-x64 はここで付ける）
 #
 # Actions の artifact へはアップロードしない。公開リポジトリの artifact は誰でも落とせるので、
 # itch.io のページを Draft にしていても、公開前の確認が済んでいないビルドがそこから出回ってしまう。
@@ -210,9 +210,12 @@ jobs:
           Expand-Archive -Path $zip -DestinationPath $dir -Force
           $butler = Join-Path $dir 'butler.exe'
           # "$env:ITCH_TARGET:windows" だと変数名の解釈が壊れるので波括弧で囲む
-          & $butler push export/windows "${env:ITCH_TARGET}:windows" --userversion '${{ steps.ver.outputs.version }}'
+          # チャンネル名を windows から windows-x64 に変えた（2026-12-13）。itch.io のファイル名は
+          # 「チャンネルを作ったときのゲームの URL 名-チャンネル名.zip」で固定され、windows は改名前の
+          # revers-tag のまま直せないため
+          & $butler push export/windows "${env:ITCH_TARGET}:windows-x64" --userversion '${{ steps.ver.outputs.version }}'
           if ($LASTEXITCODE -ne 0) { throw 'butler push に失敗した' }
-          & $butler status "${env:ITCH_TARGET}:windows"
+          & $butler status "${env:ITCH_TARGET}:windows-x64"
 
       - name: Remove eos_credentials.cfg
         if: always()

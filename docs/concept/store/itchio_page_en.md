@@ -90,9 +90,8 @@ Click "**More info**", then "**Run anyway**" to start the game.
 
 ### Network Requirements
 
-- Joining, rankings, friends and buying Gems: outgoing HTTPS / WebSocket (port 443)
+- Joining, rankings and friends: outgoing HTTPS / WebSocket (port 443)
 - Hosting: the above, plus outgoing connections to Cloudflare (port 7844)
-- Buying Gems opens Stripe's checkout page in your default browser.
 
 ## 7. Notes and Known Limitations
 
@@ -107,9 +106,10 @@ Click "**More info**", then "**Run anyway**" to start the game.
 
 ## 8. Purchases
 
-In-game "Gems" can be bought through a payment service provided by [Stripe, Inc.](https://stripe.com/).
-Gems can only be used to buy items such as outfits and hats, and cannot be refunded as cash.
-For details, see (currently in Japanese):
+> 執筆メモ(KAN-115。ページには載せない): ジェムを売らない版の文面。売る版に戻すときの注意は日本語版の同じ節を参照。
+
+In-game "Gems" are not sold in this version, and there are no real-money purchases inside the game.
+For the terms of use, see (currently in Japanese):
 
 - [End User License Agreement (EULA)](../../EULA_DRAFT.md)
 - [Privacy Policy](../../PRIVACY_POLICY_DRAFT.md)
