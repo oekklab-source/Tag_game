@@ -5,7 +5,8 @@ extends Node
 ##   pwsh tools/run_headless_test.ps1 res://tests/legal_docs.tscn
 ##
 ## 検証内容:
-##   - 公開前（LegalDocs の URL が空）は、同意画面もリンクも出ない
+##   - 本番の URL が3つとも入っていて、Web 版と同じ公開先（PAGES_URL）の下にある
+##   - 公開前（URL が空。テスト用に空を差し込む）は、同意画面もリンクも出ない
 ##   - 公開後（テスト用の URL を差し込む）は、未同意ならタイトルに同意画面が出て、
 ##     同意すると版がプロフィールに残り、次からは出ない
 ##   - 公開後は、クレジット画面とジェム購入の画面に3文書へのリンクが出る
@@ -19,6 +20,8 @@ const FAKE_URLS := {
 	&"tokushoho": "https://example.invalid/tokushoho",
 }
 
+const EMPTY_URLS := {&"terms": "", &"privacy": "", &"tokushoho": ""}
+
 var _fail := 0
 
 
@@ -26,8 +29,14 @@ func _ready() -> void:
 	print("=== 法務文書の導線と同意画面の検証 ===")
 	await get_tree().process_frame
 
-	# 公開前
+	# 本番の値
 	LegalDocs.url_override = {}
+	_ok("本番の URL が3つとも入っている", LegalDocs.published())
+	for kind in LegalDocs.KINDS:
+		_ok("%s は公開先の /legal/ にある" % kind, LegalDocs.url(kind).begins_with(NetworkManager.PAGES_URL.trim_suffix("/") + "/legal/"))
+
+	# 公開前
+	LegalDocs.url_override = EMPTY_URLS
 	ProfileManager.legal_agreed_version = 0
 	_ok("公開前は published() が false", not LegalDocs.published())
 	_ok("公開前は同意画面を出さない", not LegalDocs.needs_consent())
@@ -44,7 +53,7 @@ func _ready() -> void:
 	await _frames(2)
 
 	# 1つだけ欠けていても出さない（読めない文書への同意になるため）
-	LegalDocs.url_override = {&"terms": FAKE_URLS[&"terms"], &"privacy": FAKE_URLS[&"privacy"]}
+	LegalDocs.url_override = {&"terms": FAKE_URLS[&"terms"], &"privacy": FAKE_URLS[&"privacy"], &"tokushoho": ""}
 	_ok("1つ欠けていれば published() は false", not LegalDocs.published())
 
 	# 公開後
@@ -56,6 +65,8 @@ func _ready() -> void:
 	var consent := _consent_of(title)
 	_ok("公開後はタイトルに同意画面が出る", consent != null)
 	if consent != null:
+		_ok("同意画面が画面全体を覆う（後ろのボタンを押せない）",
+			consent.get_global_rect().encloses(title.get_global_rect()) and title.size.x > 0.0)
 		_ok("同意画面に3文書のリンクがある", _links_in(consent).size() == 3)
 		consent.agree_button.pressed.emit()
 		await _frames(2)

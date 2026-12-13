@@ -16,8 +16,13 @@ name: Web build
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - '**.md'
+    # 文書だけの変更ではビルドしない。法務3文書は /legal/ に公開するので例外（KAN-19）
+    paths:
+      - '**'
+      - '!**.md'
+      - 'docs/EULA_DRAFT.md'
+      - 'docs/PRIVACY_POLICY_DRAFT.md'
+      - 'docs/TOKUSHOHO_DRAFT.md'
   workflow_dispatch:
 
 env:
@@ -92,6 +97,10 @@ jobs:
           set -euo pipefail
           cp web/manifest.webmanifest web/apple-touch-icon.png web/icon-192.png web/icon-512.png export/web/
           test -s export/web/manifest.webmanifest
+
+      # 利用規約・プライバシーポリシー・特商法表記の公開ページ。ゲーム内のリンク先（autoload/legal_docs.gd）
+      - name: Build legal pages
+        run: python3 tools/build_legal_pages.py export/web/legal
 
       # GitHub Pages に Jekyll 処理をさせない（_ で始まるファイルの除外などを防ぐ）
       - name: Add .nojekyll

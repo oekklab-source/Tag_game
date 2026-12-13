@@ -19,13 +19,18 @@ ranking_dialog / room_match_dialog / migration_overlay
 itch.io推奨は3〜5枚。今の5枚と、撮り方:
 
 1. タイトル画面(`title.png`)
-2. ロビー(`lobby_picked.png`、役割が決まっている見た目)
-3. 逃走者視点のラウンド開始直後(`playing.png`、マップと滑り台が見える。Web版の OGP 画像にも使う)
-4. Reverse Tag の対戦中(`reverse_tag.png`、鬼が画面に入っている)
-5. ショップ(`shop.png`、見た目アイテムと店員さん)
+2. 逃走者視点(`playing.png`、おにが飛びかかってくる瞬間。Web版の OGP 画像にも使う)
+3. おに視点(`hunter.png`、オーラの付いた逃走者が見える)
+4. Reverse Tag の対戦中(`reverse_tag.png`、両チームが画面に入っている)
+5. きせかえ(`costume.png`)
 
-`tests/uishot.gd` の `playing` はカウントダウン中で相手が写らないので、3・4はソロ練習を動かして撮った。
-1・2は下の理由で、名前とレートをダミーにして撮った。
+2026-12-13 に 0.9.2 の画面(役割の帯とオーラ)で撮り直した。ショップは、ジェムを売らない版でも
+「ジェムを購入」ボタンが写り、ストアの「ジェムは販売していません」と食い違うので使わない。
+
+`tests/uishot.gd` の `playing` はカウントダウン中で相手が写らないので、2〜4は一時シーンで
+ソロのラウンドを始め、CPU を画面に入る位置へ置いて撮った。CPU を逃走者にする
+`GameManager.debug_cpu_runner` を使うと左下に「デバッグ:」の行が出るので、撮る前に隠すこと。
+名前・レート・戦績は下の理由でダミーにした。
 
 ## 写り込みの禁止事項(公開前に必ず確認)
 - 招待リンク行(`InviteRow`)に実トンネルURL(`?s=xxxx.trycloudflare.com`)が写っていないか

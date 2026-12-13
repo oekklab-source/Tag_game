@@ -111,9 +111,9 @@ Click "**More info**", then "**Run anyway**" to start the game.
 In-game "Gems" are not sold in this version, and there are no real-money purchases inside the game.
 For the terms of use, see (currently in Japanese):
 
-- [End User License Agreement (EULA)](../../EULA_DRAFT.md)
-- [Privacy Policy](../../PRIVACY_POLICY_DRAFT.md)
-- [Legal notice under the Japanese Act on Specified Commercial Transactions](../../TOKUSHOHO_DRAFT.md)
+- [End User License Agreement (EULA)](https://oekklab-source.github.io/Tag_game/legal/terms.html)
+- [Privacy Policy](https://oekklab-source.github.io/Tag_game/legal/privacy.html)
+- [Legal notice under the Japanese Act on Specified Commercial Transactions](https://oekklab-source.github.io/Tag_game/legal/tokushoho.html)
 
 ## 9. Credits
 

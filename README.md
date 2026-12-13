@@ -1334,7 +1334,7 @@ butler status <ユーザー名>/<プロジェクト>:windows-x64
 | 版数 | 実体 | 上げるタイミング |
 |---|---|---|
 | `PROTOCOL_VERSION` | [autoload/game_manager.gd](autoload/game_manager.gd) の定数（現在13）。ロビー画面の `v13` 表示、タイトル画面右下の `（通信 v13）` | RPC の名前・引数・ノードパスを変えたときだけ（`### 通信の版数` 参照） |
-| `application/config/version` | `project.godot`（現在 `0.9.2`）。タイトル画面右下の `Ver 0.9.2`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
+| `application/config/version` | `project.godot`（現在 `0.9.3`）。タイトル画面右下の `Ver 0.9.3`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
 
 見た目の修正だけをリリースしても `PROTOCOL_VERSION` は変える必要が無く、
 逆に RPC を変えていないのにストア更新のたびに `PROTOCOL_VERSION` を上げる必要も無い。
@@ -1628,7 +1628,7 @@ autoload/rating_backend_client.gd rating-api（/report-match /report-disconnect-
 autoload/profile_manager.gd   プレイヤー名・カスタムカラー・戦績・レートのローカル/EOS管理
 autoload/backend_config.gd    friend-api/commerce-api/rating-api の URL と USE_LIVE_* フラグを一元管理
 autoload/legal_docs.gd        法務3文書（利用規約・プライバシーポリシー・特商法の表記）の公開URLと同意画面の版。
-                              URL が空の間は同意画面・リンクを出さない（公開したらここを埋めるだけ）
+                              公開ページは tools/build_legal_pages.py が作る。URL が空だと同意画面・リンクを出さない
 autoload/eos_credentials_check.gd eos_credentials.cfg の検証（実行時の起動可否と出荷可否）。
                               EosManager と書き出しガードで共有
 addons/tag_game_export_guard/ Windows 書き出し時に eos_credentials.cfg の不備を知らせる
@@ -1636,6 +1636,8 @@ addons/tag_game_export_guard/ Windows 書き出し時に eos_credentials.cfg の
 tools/export_windows.ps1      Windows 版の書き出し。認証情報の不備・配布物への開発用ファイル混入を
                               検出したら exe を消して失敗させる。
                               cloudflared・VC++ ランタイム・tools/dist/ と licenses/ の中身を配布フォルダへ同梱する
+tools/build_legal_pages.py    docs/ の法務3文書から公開用 HTML を作る（web-build.yml が /legal/ へ置く。
+                              「非公開」の印で挟んだ部分は出さない）
 tools/dist/                   配布フォルダへそのままコピーするファイル（.itch.toml）
 licenses/                     第三者ライセンス表記。配布フォルダへ同梱し、クレジット画面も読む（KAN-45）
 .github/workflows/windows-release.yml

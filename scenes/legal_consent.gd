@@ -13,7 +13,9 @@ var agree_button: Button
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# ツリーに入った後の set_anchors_preset() は今の大きさ(0x0)を保つので、全面を覆えない。
+	# 左上に小さく出て後ろのボタンが押せ、同意せずに遊べてしまっていた（0.9.3 で修正）
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	z_index = 100
 
