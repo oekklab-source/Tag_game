@@ -315,6 +315,11 @@ func _physics_process(delta: float) -> void:
 		if not assist["direct"] and _xz_dist(global_position, next) < WAYPOINT_SKIP \
 				and _xz_dist(global_position, nav_goal) > WAYPOINT_SKIP:
 			next = nav_goal
+		if not assist["direct"]:
+			var detour := CPU_NAV_ASSIST.ramp_detour(global_position,
+				agent.get_current_navigation_path(), agent.get_current_navigation_path_index())
+			if detour != Vector3.INF:
+				next = detour
 		dir = next - global_position
 		dir.y = 0.0
 		dir = dir.normalized() if dir.length() > 0.05 else Vector3.ZERO

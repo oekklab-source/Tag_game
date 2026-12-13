@@ -16,13 +16,12 @@ const STUCK_ESCAPE := preload("res://scenes/stuck_escape.gd")
 ## GameManager.squad（HunterSquad）に問い合わせる。個体が勝手に決めると
 ## 全員が同じゾーンへ重なり、同じ側から追ってしまう。
 
-## 脚は逃走者とまったく同じにする。鬼が強い理由を「足が速いから」ではなく
+## 脚は人間の鬼とまったく同じにする。鬼が強い理由を「足が速いから」ではなく
 ## 「見つける・読む・詰めるのが上手いから」に一本化するため。
 ## この結果、直線で逃げ続ける相手には**原理的に追いつけない**。捕獲力はすべて
 ## 早期発見・先読み・挟み込み・退路封鎖から来る。
 ## 弱すぎると感じた時に最初に戻すレバーがここ（Player.BASE_SPEED の定数倍にする）。
-## 補足: get_speed_mult() は peer_id 基準で CPU はピアではないため、
-## 人数による速度補正の対象外。CPU はこの定数だけで調整する
+## 鬼の人数による減速（GameManager.speed_mult_of）も人間の鬼と同じ条件で掛かる
 const SPEED := Player.BASE_SPEED
 ## 巡航の上に乗せる全力。人間の鬼・逃走者と同じ 10.5 m/s
 const DASH_SPEED := Player.BASE_SPEED * Player.DASH_MULT
@@ -82,6 +81,9 @@ const FLANK_DIRECT_DIST := 7.0
 ## 遠すぎると空振りして起き上がりの隙を晒すだけになる
 const DIVE_MIN := 3.0
 const DIVE_MAX := 9.0
+## スロープの横腹がこの高さまでなら、ダイブで上に乗れる（DIVE_UP で浮く高さ）。
+## これより高い所へ飛ぶと横腹にぶつかるだけで、上の逃走者に永遠に届かない
+const DIVE_CLEAR := 0.4
 ## 頭上の役割ラベルの文字色（体色ではない。理由は player.gd の COLOR_* を参照）
 const HUNTER_COLOR := Player.COLOR_HUNTER
 ## 滑走・ブースト・ロケットの勢いは player.gd と同じ値で扱う
@@ -286,6 +288,12 @@ func _physics_process(delta: float) -> void:
 			if not assist["direct"] and _xz_dist(global_position, next) < 0.2 \
 					and _xz_dist(global_position, nav_goal) > 1.0:
 				next = nav_goal
+			# 経路がスロープの横腹を通るときは足元から回り込む（KAN-111）
+			if not assist["direct"]:
+				var detour := CPU_NAV_ASSIST.ramp_detour(global_position,
+					agent.get_current_navigation_path(), agent.get_current_navigation_path_index())
+				if detour != Vector3.INF:
+					next = detour
 			# 標的が無い（Reverse Tag で誰も見えていない）間は行き先を仮の標的にする。
 			# 距離は INF にして、ダッシュ・アイテム・ダイブの判断が働かないようにする
 			var to_runner := (runner.global_position if runner else _goal) - global_position
@@ -294,7 +302,11 @@ func _physics_process(delta: float) -> void:
 			# 挟み役は触れる寸前まで持ち場を保つので、切り替える距離をずっと短くする
 			var direct_dist := (DIRECT_CHASE_DIST if team >= 0 or GameManager.squad.is_prime(self)
 				else FLANK_DIRECT_DIST)
+			# 相手との間にスロープの横腹があるなら、真っすぐ走っても飛びかかっても届かない。
+			# これを見ないと、スロープの上で立ち止まるだけで鬼が横腹を押し続ける安全地帯になる
+			var line := PackedVector3Array([global_position + to_runner])
 			if (_mind == Mind.CHASE and h_dist < direct_dist
+					and CPU_NAV_ASSIST.ramp_detour(global_position, line, 0) == Vector3.INF
 					and (absf(to_runner.y) < 1.2 or not agent.is_target_reachable())):
 				next = runner.global_position
 			dir = next - global_position
@@ -309,7 +321,8 @@ func _physics_process(delta: float) -> void:
 			# プレイヤーと同じくダイブ中は操作できず、外せば起き上がりの隙を晒す
 			if (_mind == Mind.CHASE and grounded and not slide_ride.active()
 					and dive_cooldown <= 0.0
-					and h_dist > DIVE_MIN and h_dist < DIVE_MAX and absf(to_runner.y) < 2.0):
+					and h_dist > DIVE_MIN and h_dist < DIVE_MAX and absf(to_runner.y) < 2.0
+					and CPU_NAV_ASSIST.ramp_detour(global_position, line, 0, DIVE_CLEAR) == Vector3.INF):
 				_start_dive(Vector3(to_runner.x, 0.0, to_runner.z))
 
 	_update_stamina(delta, wants_dash)
@@ -322,7 +335,8 @@ func _physics_process(delta: float) -> void:
 	bumper_bounce_left = maxf(bumper_bounce_left - delta, 0.0)
 
 	# プレイヤーと同じく、空中では慣性を保つ（打ち上げ・ブーストが消えないように）
-	var speed := (DASH_SPEED if is_dashing else SPEED) * buffs.get_mult(&"speed")
+	var speed := (DASH_SPEED if is_dashing else SPEED) \
+		* GameManager.speed_mult_of(self) * buffs.get_mult(&"speed")
 	var target := Vector2(dir.x, dir.z) * speed
 	if sync_respawn_left > 0.0:
 		velocity.x = 0.0
