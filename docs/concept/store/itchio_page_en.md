@@ -103,6 +103,8 @@ Click "**More info**", then "**Run anyway**" to start the game.
 - Online play connects you to other players. The temporary address a host creates changes every time.
 - If your game is out of date, you may not be able to connect because the network versions don't match
   (an error message will tell you). If only one of you has updated, please update to the latest version.
+- Photosensitivity warning: Some scenes have flashing lights and colors. If you have ever had a seizure
+  triggered by flashing lights, talk to a doctor before playing. If you feel unwell while playing, stop right away.
 
 ## 8. Purchases
 

@@ -90,6 +90,10 @@ const ITEM_ROULETTE := 1.2
 ## 自動で決まるので出す操作は F の1キーだけ。移動は止めない（凍結中の鬼も出せる）
 const EMOTE_TIME := 2.4      # 吹き出し・モーション・マップの光が出ている長さ
 const EMOTE_COOLDOWN := 3.0  # 連打で撒き散らせないようにする
+## 自分のカモンの吹き出しの高さ。player.tscn の高さ(2.78)のままだと、文字サイズ「大」「特大」で
+## 下へ広がった HUD の ZoneChip（目のアイコン）に隠れる。自分の頭上には名前も役割も出ないので、
+## そのぶん下げてよい。ほかのキャラはそれらのラベルと重なるので下げない (KAN-69)
+const EMOTE_LABEL_Y_SELF := 2.4
 const EMOTE_TEXT := {
 	Emote.NICE: "ナイス！",
 	Emote.COME: "カモン！",
@@ -211,6 +215,7 @@ var _camera_block_rids := {}
 @onready var name_label: Label3D = $NameLabel
 @onready var role_label: Label3D = $RoleLabel
 @onready var emote_label: Label3D = $EmoteLabel
+@onready var _emote_label_y: float = emote_label.position.y
 
 
 func _enter_tree() -> void:
@@ -540,6 +545,7 @@ func _update_emote_label() -> void:
 	emote_label.visible = visible_to_me
 	if not visible_to_me:
 		return
+	emote_label.position.y = EMOTE_LABEL_Y_SELF if is_multiplayer_authority() else _emote_label_y
 	emote_label.text = tr(EMOTE_TEXT[sync_emote])
 	emote_label.modulate = EMOTE_COLOR[sync_emote]
 

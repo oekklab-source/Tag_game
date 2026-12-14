@@ -110,7 +110,7 @@ func _ready() -> void:
 		quick_match_btn.disabled = true
 		refresh_btn.disabled = true
 		create_open_btn.disabled = true
-		status_label.text = tr("Web版ではオンラインマッチメイキングは利用できません。「DirectConnect」タブをご利用ください。")
+		status_label.text = tr("Web版ではオンラインマッチメイキングは利用できません。「リンクで参加」タブをご利用ください。")
 		tabs.current_tab = 2
 
 

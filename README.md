@@ -1334,7 +1334,7 @@ butler status <ユーザー名>/<プロジェクト>:windows-x64
 | 版数 | 実体 | 上げるタイミング |
 |---|---|---|
 | `PROTOCOL_VERSION` | [autoload/game_manager.gd](autoload/game_manager.gd) の定数（現在13）。ロビー画面の `v13` 表示、タイトル画面右下の `（通信 v13）` | RPC の名前・引数・ノードパスを変えたときだけ（`### 通信の版数` 参照） |
-| `application/config/version` | `project.godot`（現在 `0.9.3`）。タイトル画面右下の `Ver 0.9.3`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
+| `application/config/version` | `project.godot`（現在 `0.9.4`）。タイトル画面右下の `Ver 0.9.4`、exe のファイルプロパティ、`butler --userversion` | itch.io へ新しいビルドを上げるたびに（見た目だけの修正でも上げる） |
 
 見た目の修正だけをリリースしても `PROTOCOL_VERSION` は変える必要が無く、
 逆に RPC を変えていないのにストア更新のたびに `PROTOCOL_VERSION` を上げる必要も無い。
@@ -1496,7 +1496,7 @@ clone / pull しただけでは入らない。Client Secret を含むため git 
 
 - **Web（ブラウザ）版では使えない**。EOSG はブラウザの WASM サンドボックス上では
   動作しないため（恒久的な制約）、Web ビルドでは「ルームマッチ」タブが自動的に無効化され、
-  代わりに「DirectConnect」タブが既定で開く
+  代わりに「リンクで参加」タブ（ノード名は DirectConnect）が既定で開く
 
 ## 衝突レイヤー
 
