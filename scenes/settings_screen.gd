@@ -1,9 +1,9 @@
 extends Control
 
 ## H-07: 設定画面（専用シーン、shop_screen.gd/costume_screen.gdと同じ画面遷移方式の二役構造）。
-## マウス感度・マスター音量（SettingsManager）を調整する。まだBGM/SEが実装されていないため
-## 音量スライダーは見た目上の効果が無いが、SettingsManagerがAudioServerへは反映済みなので
-## 音源実装時にそのまま効くようになる。
+## マウス感度・マスター音量（SettingsManager）を調整する。SettingsManagerがAudioServerの
+## Masterバスへ反映するので、音量スライダーはロビー系画面のBGM（MusicManager）に効く。
+## 効果音と対戦中のBGMはまだ無いが、実装すれば配線を足さなくても同じスライダーが効く。
 
 const TITLE_SCENE := "res://scenes/title.tscn"
 

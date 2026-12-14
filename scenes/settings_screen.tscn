@@ -141,7 +141,7 @@ text = "80%"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
 theme_override_font_sizes/font_size = 14
-text = "※まだBGM・効果音がありません"
+text = "※効果音と対戦中のBGMはまだありません"
 
 [node name="TouchSection" type="VBoxContainer" parent="ContentMargin/Scroll/MainVBox"]
 layout_mode = 2

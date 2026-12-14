@@ -35,8 +35,8 @@ msgstr "Mouse Sensitivity"
 msgid "マスター音量"
 msgstr "Master Volume"
 
-msgid "※まだBGM・効果音がありません"
-msgstr "* No music or sound effects yet"
+msgid "※効果音と対戦中のBGMはまだありません"
+msgstr "* No sound effects or in-match music yet"
 
 msgid "タッチ操作"
 msgstr "Touch Controls"
@@ -908,8 +908,8 @@ msgstr "Details"
 msgid "削除"
 msgstr "Remove"
 
-msgid "接続先をコピーしました。%s さんにDirectConnectタブへ貼り付けてもらってください。"
-msgstr "Copied the address. Ask %s to paste it into the DirectConnect tab."
+msgid "接続先をコピーしました。%s さんに「リンクで参加」タブへ貼り付けてもらってください。"
+msgstr "Copied the address. Ask %s to paste it into the \"Join by Link\" tab."
 
 msgid "招待に失敗しました(ロビーに参加していないか、接続先アドレスがまだ準備できていません)。"
 msgstr "Couldn't invite (you're not in a lobby, or the address isn't ready yet)."
@@ -1018,8 +1018,8 @@ msgstr "Create a Room"
 msgid "リンクで参加"
 msgstr "Join by Link"
 
-msgid "Web版ではオンラインマッチメイキングは利用できません。「DirectConnect」タブをご利用ください。"
-msgstr "Online matchmaking isn't available in the web version. Please use the \"DirectConnect\" tab."
+msgid "Web版ではオンラインマッチメイキングは利用できません。「リンクで参加」タブをご利用ください。"
+msgstr "Online matchmaking isn't available in the web version. Please use the \"Join by Link\" tab."
 
 msgid "%sの部屋"
 msgstr "%s's Room"
@@ -1113,8 +1113,8 @@ msgid "まったり部屋"
 msgstr "Chill Room"
 
 # --- 多重起動の警告 (autoload/profile_manager) ---
-msgid "Tag_Game はすでに別のウィンドウで起動しています。\n\n同時に起動したままだと、セーブデータ（プレゼントの受け取りなど）が正しく保存されないことがあるため、このウィンドウはこのまま終了します。\n\n先に起動しているウィンドウを閉じてから、もう一度起動しなおしてください。"
-msgstr "Tag_Game is already running in another window.\n\nRunning two copies at once can keep save data (like received gifts) from being saved correctly, so this window will now close.\n\nClose the other window first, then start the game again."
+msgid "Reverse Tag! はすでに別のウィンドウで起動しています。\n\n同時に起動したままだと、セーブデータ（プレゼントの受け取りなど）が正しく保存されないことがあるため、このウィンドウはこのまま終了します。\n\n先に起動しているウィンドウを閉じてから、もう一度起動しなおしてください。"
+msgstr "Reverse Tag! is already running in another window.\n\nRunning two copies at once can keep save data (like received gifts) from being saved correctly, so this window will now close.\n\nClose the other window first, then start the game again."
 
 msgid "多重起動のため、このウィンドウは終了します"
 msgstr "Already running - this window will close"

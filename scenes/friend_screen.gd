@@ -419,7 +419,7 @@ func _build_friend_row(f: Dictionary) -> Control:
 
 func _on_invite_pressed(friend_name: String) -> void:
 	if await FriendManager.invite_to_lobby():
-		status_label.text = tr("接続先をコピーしました。%s さんにDirectConnectタブへ貼り付けてもらってください。") % friend_name
+		status_label.text = tr("接続先をコピーしました。%s さんに「リンクで参加」タブへ貼り付けてもらってください。") % friend_name
 	else:
 		status_label.text = tr("招待に失敗しました(ロビーに参加していないか、接続先アドレスがまだ準備できていません)。")
 
