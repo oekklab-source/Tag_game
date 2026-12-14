@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>プライバシーポリシー - Reverse Tag!</title><style>body{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 4rem;line-height:1.8;color:#222;background:#fff;font-family:system-ui,'Hiragino Sans','Yu Gothic UI',sans-serif}h1{font-size:1.5rem}h2{font-size:1.2rem;margin-top:2.2rem}h3{font-size:1rem}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:.5rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}nav{font-size:.9rem}blockquote{margin:0;padding-left:1rem;border-left:3px solid #bbb}</style></head><body>
+<nav><a href="terms.html">利用規約</a> / <a href="privacy.html">プライバシーポリシー</a> / <a href="tokushoho.html">特定商取引法に基づく表記</a></nav>
+<h1>プライバシーポリシー</h1>
+<ul><li>ゲーム名: <strong>Reverse Tag!</strong>(日本語表記「逆転鬼ごっこ」)</li><li>最終改定日: 2026-12-13</li></ul>
+<h2>1. はじめに</h2>
+<p>本プライバシーポリシーは、oekklab(以下「当社」)が提供するゲーム「Reverse Tag!」(日本語表記「逆転鬼ごっこ」。itch.io・Steam・Web等いずれの配信チャネルを通じて入手した場合も含む)における、ユーザー情報の収集・利用・保存について定めるものです。</p>
+<h2>2. 事業者情報</h2>
+<ul><li>事業者名: oekklab(個人)。氏名は、ご請求があった場合には、遅滞なく開示いたします</li><li>所在地: ご請求があった場合には、遅滞なく開示いたします</li><li>連絡先: oekklab@gmail.com</li></ul>
+<p>(ジェム課金に関する法定表示事項は<a href="tokushoho.html">特定商取引法に基づく表記</a>を参照してください)</p>
+<h2>3. 収集する情報</h2>
+<h3>3.1 EOS Connect経由の識別子・プロフィール情報</h3>
+<p>本ゲームはオンライン対戦のため、Epic Online Services (EOS) の Connect 機能(匿名のDevice ID認証、Epicアカウントへのログインは行わない)を利用してプレイヤーを識別します。</p>
+<p>収集・保存する情報:</p>
+<ul><li>EOS上の匿名プレイヤー識別子(Product User ID)</li><li>プレイヤー表示名</li><li>対戦成績(レート、対戦回数、鬼側/逃走側それぞれの勝利数、最高レート)</li><li>所持アイテム(コスチューム・帽子)の状態</li><li>ジェム残高(ゲーム内仮想通貨)</li></ul>
+<p>保存場所: 端末ローカル(<code>user://profile.json</code>)、およびEOS Player Data Storage(クラウド同期)。</p>
+<h3>3.2 フレンド機能に関する情報(自社サーバー保存)</h3>
+<p>フレンド機能を利用する場合、以下の情報が当社が運用するサーバー(Cloudflare Workers上の<code>friend-api</code>)に保存されます。認証は EOS Connect が発行する ID Token(JWT)を用います。</p>
+<ul><li>プレイヤー表示名</li><li>自己申告の対戦成績・レート・着用スキン</li><li>オンライン在席状況(ハートビート)</li><li>フレンド関係(フレンドコードによる申請・承認)</li></ul>
+<h3>3.3 決済情報(Stripe)</h3>
+<p>現在配布しているバージョンではジェムを販売しておらず、決済に関する情報は取り扱いません。ジェムを販売するバージョンでは、購入に <a href="https://stripe.com/">Stripe, Inc.</a> の Stripe Checkout を利用します。決済はシステムブラウザ上のStripeホスト型決済ページで行われ、<strong>クレジットカード番号等の決済情報は、ゲームクライアントおよび当社サーバーのいずれにも一切保存されません</strong>。決済の成立確認は Stripe からのWebhook通知のみを正とし、当社サーバー(<code>commerce-api</code>)がこれを検証します。</p>
+<p>端末ローカルには、購入処理中の一時的な状態(注文ID・購入パックID・作成時刻のみ)を<code>user://pending_purchase.json</code> に保存します。</p>
+<h3>3.4 マルチプレイ接続情報</h3>
+<p>オンライン対戦のホストを行う場合、他プレイヤーが参加できるよう、接続用トンネルのホスト名・アドレスがEOSロビーの属性として一時的に公開されます(対戦成立後、当該情報はロビーの解散とともに失効します)。</p>
+<h3>3.5 レーティング・対戦記録(自社サーバー保存)</h3>
+<p>オンライン対戦(EOSロビー経由のレート戦)の結果は、当社が運用するサーバー(Cloudflare Workers上の<code>rating-api</code>、データベースは Cloudflare D1)に送られ、レートの計算と保存はサーバー側で行います。認証は 3.2 と同じく EOS Connect の ID Token を用います。</p>
+<ul><li>EOS上の匿名プレイヤー識別子(Product User ID)ごとの、レート・対戦回数・鬼側/逃走側の勝利数・最高レート・表示名・最終更新時刻</li><li>1試合ごとの記録: 試合ID、報告したプレイヤーの識別子、参加者全員の識別子と試合前後のレート・増減・ランク名、記録時刻(二重計上の防止と、問い合わせ時の確認に使う)</li><li>切断によるレートの減点の記録(上と同じ形式)</li></ul>
+<p>ランキング表示のため、レート上位のプレイヤーの<strong>表示名・レート・対戦回数</strong>は、認証なしで取得できる形で公開されます(<code>/leaderboard-top</code>)。公開される情報に Product User ID は含まれません。表示名はプレイヤー本人がゲーム内で設定した名前で、サーバーにも保存されます。</p>
+<h3>3.6 IPアドレス</h3>
+<p>本ゲームは、次の場面で利用者の IP アドレスを第三者(主に Cloudflare, Inc.)に送ります。</p>
+<ul><li><strong>当社サーバーとの通信</strong>: フレンド機能・決済・レーティングのサーバー(いずれも Cloudflare Workers)は、通信の性質上、接続元の IP アドレスを受け取ります。当社はこれを<strong>回数制限(不正な大量リクエストの防止)だけに使い</strong>、IP アドレスと日付を組み合わせたカウンタとして約48時間保存します(レーティングのサーバーでは、期限切れのカウンタを後から順次削除するため、48時間を過ぎてもしばらく残ることがあります)。</li><li><strong>インターネット越しの対戦(ホストする側・参加する側とも)</strong>: ホストの PC は Cloudflare のトンネル(cloudflared)を通じて公開され、参加者はホストに直接ではなく Cloudflare を経由して接続します。このため、ホスト・参加者双方の IP アドレスと対戦中の通信は Cloudflare を経由します。</li><li><strong>EOS のロビーの接続先</strong>: ロビーを作った直後、トンネルができるまでの間(トンネルを張れなかった場合はロビーがある間ずっと)、ホストの<strong>同一ネットワーク内のアドレス(通常はプライベート IP アドレス)</strong>が接続先としてロビーに公開されます(3.4)。</li><li><strong>同じネットワーク内での直接対戦</strong>: アドレス(IP)を入力して接続する場合、対戦相手同士でIP アドレスが互いに分かります。</li><li><strong>ブラウザ版</strong>: ブラウザ版のゲームは GitHub Pages(GitHub, Inc.)から配信されるため、ブラウザ版を開くと GitHub に IP アドレスが送られます。</li></ul>
+<h3>3.7 ログファイル(端末内のみ)</h3>
+<p>Windows 版は、動作の記録(ログ)を端末内の <code>%APPDATA%\TagGame\logs\</code>(<code>user://logs/godot.log</code>。直近5回分)に書き出します。ログには、エラーの内容のほか、<strong>自分の Product User ID</strong> や、エラーの内容によってはフレンドの識別子が含まれます。</p>
+<p>ログは<strong>当社に自動で送信されることはありません</strong>。不具合のお問い合わせの際に、調査のためログファイルの提出をお願いすることがあります。その場合、提出は任意で、提出いただいたログはその不具合の調査だけに使い、調査が終わったら30日以内に削除します。</p>
+<h3>3.8 収集しない情報</h3>
+<p>本ゲームは、氏名・住所・電話番号・生年月日等の実個人を特定する情報を直接収集しません。決済に伴うこれらの情報の取り扱いは、Stripeのプライバシーポリシーに従います。</p>
+<h2>4. 情報の保存場所・保存期間</h2>
+<table><tr><th>情報</th><th>保存場所</th><th>備考</th></tr><tr><td>プロフィール・戦績・ジェム残高</td><td>端末ローカル(<code>user://profile.json</code>)</td><td>消し方は第10条</td></tr><tr><td>プロフィール(クラウド同期)</td><td>EOS Player Data Storage</td><td>Epic側のサービス提供期間に依存</td></tr><tr><td>フレンド関係・オンライン状態</td><td>当社サーバー(Cloudflare Workers)</td><td>削除のご請求(第10条)があるまで、または本ゲームのサービス終了まで(オンライン状態は最後の通信から30日で自動削除)</td></tr><tr><td>レーティング・対戦記録</td><td>当社サーバー(Cloudflare D1)</td><td>削除のご請求(第10条)があるまで、または本ゲームのサービス終了まで</td></tr><tr><td>IP アドレス(回数制限のカウンタ)</td><td>当社サーバー(Cloudflare Workers KV / D1)</td><td>約48時間(3.6)</td></tr><tr><td>決済処理中の一時記録(注文ID・状態)</td><td>当社サーバー(Cloudflare Workers KV)</td><td>24時間で自動削除</td></tr><tr><td>ログファイル</td><td>端末ローカル(<code>user://logs/</code>)</td><td>直近5回分。提出された場合は 3.7</td></tr><tr><td>決済情報</td><td>Stripe側のみ(当社は非保持)</td><td>Stripeのポリシーに従う</td></tr></table>
+<h2>5. 情報の利用目的</h2>
+<ul><li>オンライン対戦のマッチメイキング・ランキング表示</li><li>フレンド機能(フレンド申請・オンライン状況表示)の提供</li><li>ジェム購入・アイテム所持状態の管理</li><li>不正行為(チート等)の調査・対応</li></ul>
+<h2>6. 第三者提供・委託先</h2>
+<p>以下の第三者サービスに、本ポリシーで定める範囲の情報を処理させています。</p>
+<ul><li><strong>Epic Games, Inc.</strong>(Epic Online Services): プレイヤー識別子・プロフィール・対戦成績</li><li><strong>Stripe, Inc.</strong>: 決済処理(カード情報等)</li><li><strong>Cloudflare, Inc.</strong>: 自社サーバー(Workers/KV/D1)のホスティング、インターネット越しの対戦の通信の中継(トンネル)。IP アドレスを含む(3.6)</li><li><strong>GitHub, Inc.</strong>: ブラウザ版の配信(GitHub Pages)。IP アドレスを含む(3.6)</li></ul>
+<h2>7. EU・EEA にお住まいの方へ</h2>
+<p>本ゲームは欧州連合(EU)・欧州経済領域(EEA)にお住まいの方にも提供しています。これらの地域の利用者の個人データは、次の法的根拠に基づいて取り扱います。</p>
+<ul><li>オンライン対戦・ランキング・フレンド機能・ジェムの提供: 本ゲームの利用契約の履行</li><li>回数制限・不正行為の調査: 本ゲームを安全に運営するための当社の正当な利益</li></ul>
+<p>これらの地域の利用者は、第10条の権利に加えて、取り扱いの制限・異議・データポータビリティを請求する権利と、居住国のデータ保護機関に苦情を申し立てる権利を持ちます。</p>
+<h2>8. データの正確性に関する留意事項</h2>
+<p>本ゲームの一部の情報は、設計上サーバー権威ではなくローカル権威で管理されており、正確性を保証できません。</p>
+<ul><li>ジェム残高は端末内のデータで管理しているため、表示上の残高が実際の購入履歴と一致しない場合があります。</li><li>フレンドの対戦成績は自己申告であり、サーバー側で検証されていません。</li></ul>
+<p>これらの情報を第三者の正式な記録として扱わないようご留意ください。</p>
+<h2>9. お子様のプライバシー・年齢制限</h2>
+<p>本ゲームの利用に年齢の制限はありません。未成年の方は、法定代理人(保護者)の同意を得たうえで本ゲームを利用してください。本ゲームは氏名・生年月日等を収集しないため(3.8)、利用者の年齢を確認していません。保護者の方から、お子様の情報の削除のご請求があった場合は、第10条の方法で対応します。</p>
+<h2>10. ユーザーの権利(データ削除・開示請求)</h2>
+<p>ご自身の情報の開示・訂正・削除をご希望の場合は、oekklab@gmail.com 宛てに、ゲーム内に表示される<strong>フレンドコード</strong>を添えてメールでご請求ください。</p>
+<ul><li>ご本人であることを確かめるため、当社から返信でお伝えする文字列に、ゲーム内の表示名を変更していただきます(変更後にフレンド画面を一度開いてください)。7日以内に変更が確認できない場合は、ご請求に応じられません。</li><li>フレンドコードで対象のプレイヤーを特定し、当社が手作業で対応します。対象は、EOS Player Data Storage のプロフィール・フレンド機能のサーバー(<code>friend-api</code>)・レーティングのサーバー(<code>rating-api</code>)の3か所です。</li><li>ご請求から30日以内に、対応の結果をメールでお知らせします。</li><li>端末内の情報は、ゲームのフォルダを消しただけでは残ります。Windows 版は <code>%APPDATA%\TagGame</code> フォルダを、ブラウザ版はブラウザの設定でこのサイトのデータを削除すると消去されます。</li></ul>
+<h2>11. セキュリティについて</h2>
+<p>当社は、収集した情報への不正アクセスを防ぐため合理的な措置を講じますが、インターネット上の通信・保存において絶対的な安全性を保証することはできません。</p>
+<h2>12. ポリシーの変更</h2>
+<p>当社は、ユーザーへの事前の通知をもって本ポリシーの内容を変更することがあります。</p>
+<h2>13. お問い合わせ先</h2>
+<ul><li>本ポリシー・ゲームに関するお問い合わせ: oekklab@gmail.com</li><li>事業者の連絡先: oekklab@gmail.com</li></ul>
+</body></html>
